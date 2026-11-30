@@ -79,3 +79,6 @@ Thumbs.db
 /.claude
 .vercel
 /.angular
+
+.vercel
+.env*
