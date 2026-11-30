@@ -126,6 +126,7 @@ for (const [name, url] of deploys) {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const terminals = {
   'term-ionic-start': 'ionic-start.log',
+  'term-ionic-generate': 'ionic-generate.log',
   'term-ionic-serve': 'ionic-serve.log',
   'term-lint': 'lint.log',
   'term-test': 'test.log',

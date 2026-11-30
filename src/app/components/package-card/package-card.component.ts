@@ -3,7 +3,7 @@ import { IonButton, IonIcon, IonLabel } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, closeCircleOutline } from 'ionicons/icons';
 
-import { PRIORITY_META, STATUS_META } from '../../models/package-ui';
+import { PRIORITY_META, STATUS_DOT_COLOR, STATUS_META } from '../../models/package-ui';
 import type { PackageStatus, StatusChangeEvent, WarehousePackage } from '../../models/package.model';
 
 /**
@@ -29,6 +29,8 @@ export class PackageCardComponent {
   readonly priority = computed(() => PRIORITY_META[this.pkg().priority]);
   readonly isInspected = computed(() => this.pkg().status === 'INSPECTED');
   readonly isRejected = computed(() => this.pkg().status === 'REJECTED');
+  /** Color del indicador de estado, enlazado con [style.background-color]. */
+  readonly statusColor = computed(() => STATUS_DOT_COLOR[this.pkg().status]);
 
   constructor() {
     addIcons({ checkmarkCircleOutline, closeCircleOutline });

@@ -6,8 +6,7 @@
       class="priority-select"
       interface="popover"
       aria-label="Filtrar por prioridad"
-      [value]="priorityFilter()"
-      (ionChange)="onPriorityChange($event.detail.value)"
+      [(ngModel)]="priorityFilter"
     >
       <ion-select-option value="ALL">Todas</ion-select-option>
       <ion-select-option value="CRITICAL">Crítica</ion-select-option>
@@ -16,12 +15,7 @@
     </ion-select>
   </ion-toolbar>
   <ion-toolbar>
-    <ion-searchbar
-      placeholder="Buscar LTK-XXXX-ES"
-      inputmode="search"
-      [value]="searchTerm()"
-      (ionInput)="onSearch($event.detail.value)"
-    ></ion-searchbar>
+    <ion-searchbar placeholder="Buscar LTK-XXXX-ES" inputmode="search" [(ngModel)]="searchTerm"></ion-searchbar>
   </ion-toolbar>
 </ion-header>
 

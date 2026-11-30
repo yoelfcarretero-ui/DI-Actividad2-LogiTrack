@@ -44,11 +44,56 @@ const ctx = await chromium.launchPersistentContext(profile, {
   colorScheme: 'dark',
   locale: 'es-ES',
   ignoreDefaultArgs: ['--no-sandbox', '--enable-automation'],
-  args: ['--auto-open-devtools-for-tabs', '--lang=es-ES', '--disable-infobars', '--window-position=0,0', '--window-size=1600,960'],
+  args: [
+    '--auto-open-devtools-for-tabs',
+    '--lang=es-ES',
+    '--disable-infobars',
+    '--window-position=0,0',
+    '--window-size=1600,960',
+    '--remote-debugging-port=9333',
+  ],
 });
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 await page.goto('http://localhost:8100/home', { waitUntil: 'networkidle' });
-await new Promise((r) => setTimeout(r, 5000));
+await new Promise((r) => setTimeout(r, 4000));
+
+// Selecciona "iPhone 12 Pro" en la barra de dispositivos ejecutando código dentro del frontend de DevTools (CDP).
+async function devtoolsEval(expression) {
+  const targets = await (await fetch('http://127.0.0.1:9333/json/list')).json();
+  const dt = targets.find((t) => t.url.startsWith('devtools://'));
+  if (!dt) throw new Error('DevTools no encontrado');
+  const ws = new WebSocket(dt.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+  const res = await new Promise((r) => {
+    ws.addEventListener('message', (e) => r(JSON.parse(e.data)), { once: true });
+    ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
+  });
+  ws.close();
+  return res.result?.result?.value ?? res;
+}
+// 1) Persistir el dispositivo en los ajustes de DevTools y recargar su interfaz para que la barra lo restaure.
+await devtoolsEval(`(async () => {
+  const C = await import('devtools://devtools/bundled/core/common/common.js');
+  const s = C.Settings.Settings.instance();
+  s.createSetting('emulation.device-mode-value', {}).set({ device: 'iPhone 12 Pro', orientation: 'vertical', mode: 'default' });
+  s.createSetting('emulation.show-device-mode', false).set(true);
+  setTimeout(() => location.reload(), 50);
+  return true;
+})()`).catch(() => null);
+await new Promise((r) => setTimeout(r, 4000));
+// 2) Por si la barra no lo restaura, aplicar la emulación directamente en el modelo.
+const device = await devtoolsEval(`(async () => {
+  const E = await import('devtools://devtools/bundled/models/emulation/emulation.js');
+  const cur = E.DeviceModeModel.DeviceModeModel.instance().device();
+  if (cur && cur.title === 'iPhone 12 Pro') return cur.title + ' (restaurado por la barra)';
+  const dev = E.EmulatedDevices.EmulatedDevicesList.instance().standard().find((d) => d.title === 'iPhone 12 Pro');
+  const mode = dev.modes.find((m) => m.orientation === 'vertical');
+  E.DeviceModeModel.DeviceModeModel.instance().emulate(E.DeviceModeModel.Type.Device, dev, mode, 1);
+  return dev.title;
+})()`).catch((e) => `sin dispositivo (${e.message})`);
+console.log('Dispositivo DevTools:', JSON.stringify(device));
+await page.reload({ waitUntil: 'networkidle' });
+await new Promise((r) => setTimeout(r, 3000));
 
 const ps = `
 Add-Type -AssemblyName System.Drawing

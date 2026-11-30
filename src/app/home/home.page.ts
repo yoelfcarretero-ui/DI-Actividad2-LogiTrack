@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import {
   IonContent,
   IonHeader,
@@ -33,6 +34,7 @@ import { PackageService } from '../services/package.service';
   styleUrls: ['home.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FormsModule,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -54,7 +56,7 @@ export class HomePage {
 
   readonly stats = this.packageService.stats;
 
-  /** Estado de la UI (ViewModel). */
+  /** Estado de la UI (ViewModel). Enlazado en bidireccional con [(ngModel)] en la plantilla. */
   readonly searchTerm = signal('');
   readonly priorityFilter = signal<PriorityFilter>('ALL');
 
@@ -89,14 +91,6 @@ export class HomePage {
 
   constructor() {
     addIcons({ searchOutline });
-  }
-
-  onSearch(value: string | null | undefined): void {
-    this.searchTerm.set(value ?? '');
-  }
-
-  onPriorityChange(value: PriorityFilter): void {
-    this.priorityFilter.set(value);
   }
 
   onStatusChange(event: StatusChangeEvent, sliding?: IonItemSliding): void {

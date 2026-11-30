@@ -1,9 +1,9 @@
-<div class="row">
+<div class="row" [class.is-rejected]="isRejected()" [class.is-inspected]="isInspected()">
   <ion-label class="info">
     <h2 class="tracking">{{ pkg().trackingCode }}</h2>
     <p class="hub">{{ pkg().destinationHub }}</p>
     <p class="meta">
-      <span class="dot dot-{{ pkg().status.toLowerCase() }}" aria-hidden="true"></span>
+      <span class="dot" [style.background-color]="statusColor()" aria-hidden="true"></span>
       <span class="status">{{ status().label }}</span>
       <span class="sep" aria-hidden="true">·</span>
       <span class="priority" [class.is-critical]="pkg().priority === 'CRITICAL'">Prioridad {{ priority().label }}</span>

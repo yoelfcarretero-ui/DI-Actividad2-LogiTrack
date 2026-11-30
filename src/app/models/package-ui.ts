@@ -17,3 +17,10 @@ export const PRIORITY_META: Readonly<Record<PackagePriority, UiMeta>> = {
   STANDARD: { label: 'Estándar', color: 'primary' },
   LOW: { label: 'Baja', color: 'medium' },
 };
+
+/** Color del punto de estado (siempre acompañado de texto, WCAG 1.4.1). */
+export const STATUS_DOT_COLOR: Readonly<Record<PackageStatus, string>> = {
+  IN_TRANSIT: '#d97706',
+  INSPECTED: '#15803d',
+  REJECTED: '#b91c1c',
+};
