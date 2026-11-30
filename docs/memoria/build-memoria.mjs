@@ -294,8 +294,8 @@ ${img('t4-lighthouse-inicial', 'Lighthouse inicial: 84/100 — button-name, meta
       <td>Objetivos táctiles de 48×48 px y <code>outline</code> ámbar de 3 px en <code>:focus-visible</code>. Tras el rediseño minimalista (5.5), todos los textos superan 7:1.</td></tr>
 </table>
 <h2>5.3 Correcciones en el código</h2>
-${diff('caf274f 1d73487', 'src/app/components/package-card/package-card.component.html', 'git diff — package-card.component.html (aria-label e iconos decorativos)')}
-${diff('caf274f 1d73487', 'src/index.html', 'git diff — src/index.html (idioma, título y zoom)')}
+${diff('cbf7b94 9e22c4e', 'src/app/components/package-card/package-card.component.html', 'git diff — package-card.component.html (aria-label e iconos decorativos)')}
+${diff('cbf7b94 9e22c4e', 'src/index.html', 'git diff — src/index.html (idioma, título y zoom)')}
 ${code('src/app/components/package-card/package-card.component.scss', 'package-card.component.scss (versión final) — contraste, objetivos táctiles y foco')}
 ${code('src/theme/variables.scss', 'src/theme/variables.scss — tema corporativo AA')}
 <h2>5.4 Auditoría final</h2>
@@ -348,7 +348,7 @@ normalización → <code>distinctUntilChanged()</code> → <code>toSignal()</cod
 <b>tres</b> señales (paquetes del servicio, prioridad y término amortiguado), así que se recalcula ante cualquier cambio de estado. No hay
 <code>switchMap</code> porque el filtrado es síncrono y local; si en el futuro se consultara una API, se añadiría dentro del pipe antes de <code>toSignal</code>
 (o se usaría <code>resource()</code>), conservando la cancelación automática.</p>
-${diff('1d73487 c3a5728', 'src/app/home/home.page.ts', 'git diff — home.page.ts: de filtrado directo a búsqueda con debounce vía toSignal/computed')}
+${diff('9e22c4e 9f71fad', 'src/app/home/home.page.ts', 'git diff — home.page.ts: de filtrado directo a búsqueda con debounce vía toSignal/computed')}
 <h3>Por qué es superior y seguro en memoria</h3>
 <ul>
   <li><b>Sin suscripciones manuales:</b> <code>toSignal()</code> se suscribe en el contexto de inyección y se desuscribe automáticamente con el <code>DestroyRef</code>
