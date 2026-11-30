@@ -2,9 +2,7 @@
   <ion-label class="info">
     <h2 class="tracking">{{ pkg().trackingCode }}</h2>
     <p class="hub">{{ pkg().destinationHub }}</p>
-    <p class="meta">
-      {{ pkg().weightKg | number: '1.1-1' }} kg · {{ pkg().timestamp | date: 'HH:mm' }}
-    </p>
+    <p class="meta">{{ pkg().weightKg | number: '1.1-1' }} kg · {{ pkg().timestamp | date: 'HH:mm' }}</p>
     <div class="badges">
       <ion-badge [color]="status().color">{{ status().label }}</ion-badge>
       <span class="priority priority-{{ pkg().priority.toLowerCase() }}">Prioridad {{ priority().label }}</span>

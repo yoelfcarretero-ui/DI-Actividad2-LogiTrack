@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   IonContent,
   IonHeader,
@@ -16,6 +17,7 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cubeOutline, filterOutline, searchOutline } from 'ionicons/icons';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 
 import { PackageCardComponent } from '../components/package-card/package-card.component';
 import type { PriorityFilter, StatusChangeEvent } from '../models/package.model';
@@ -56,9 +58,28 @@ export class HomePage {
   readonly searchTerm = signal('');
   readonly priorityFilter = signal<PriorityFilter>('ALL');
 
-  /** Lista visible = paquetes filtrados por prioridad y código de seguimiento. */
+  /**
+   * Tarea 5 — término de búsqueda "amortiguado".
+   * RxJS solo se usa donde aporta (tiempo): debounce + normalización + distinct.
+   * toSignal() se suscribe en el contexto de inyección y se desuscribe solo al
+   * destruirse el componente (DestroyRef) → sin fugas de memoria y sin subscribe() manual.
+   */
+  readonly debouncedTerm = toSignal(
+    toObservable(this.searchTerm).pipe(
+      debounceTime(250),
+      map((term) => term.trim().toUpperCase()),
+      distinctUntilChanged(),
+    ),
+    { initialValue: '' },
+  );
+
+  /**
+   * Lista visible = estado global ∩ prioridad ∩ búsqueda.
+   * Al ser computed() se recalcula también cuando cambia el estado de un paquete
+   * (Tarea 3), algo que la versión RxJS de la IA no hacía.
+   */
   readonly visiblePackages = computed(() => {
-    const term = this.searchTerm().trim().toUpperCase();
+    const term = this.debouncedTerm();
     const priority = this.priorityFilter();
     return this.packageService
       .packages()

@@ -37,37 +37,37 @@
 
   <ion-list lines="full">
     @for (pkg of visiblePackages(); track pkg.id) {
-      <ion-item-sliding #sliding>
-        <ion-item [class.is-critical]="pkg.priority === 'CRITICAL'">
-          <app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"></app-package-card>
-        </ion-item>
+    <ion-item-sliding #sliding>
+      <ion-item [class.is-critical]="pkg.priority === 'CRITICAL'">
+        <app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"></app-package-card>
+      </ion-item>
 
-        <ion-item-options side="end">
-          <ion-item-option
-            color="success"
-            [disabled]="pkg.status === 'INSPECTED'"
-            (click)="onStatusChange({ id: pkg.id, newStatus: 'INSPECTED' }, sliding)"
-          >
-            Inspeccionar
-          </ion-item-option>
-          <ion-item-option
-            color="danger"
-            [disabled]="pkg.status === 'REJECTED'"
-            (click)="onStatusChange({ id: pkg.id, newStatus: 'REJECTED' }, sliding)"
-          >
-            Rechazar
-          </ion-item-option>
-        </ion-item-options>
-      </ion-item-sliding>
+      <ion-item-options side="end">
+        <ion-item-option
+          color="success"
+          [disabled]="pkg.status === 'INSPECTED'"
+          (click)="onStatusChange({ id: pkg.id, newStatus: 'INSPECTED' }, sliding)"
+        >
+          Inspeccionar
+        </ion-item-option>
+        <ion-item-option
+          color="danger"
+          [disabled]="pkg.status === 'REJECTED'"
+          (click)="onStatusChange({ id: pkg.id, newStatus: 'REJECTED' }, sliding)"
+        >
+          Rechazar
+        </ion-item-option>
+      </ion-item-options>
+    </ion-item-sliding>
     } @empty {
-      <div class="empty-state" role="status">
-        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
-        @if (searchTerm()) {
-          <p>No hay paquetes que coincidan con «{{ searchTerm() }}».</p>
-        } @else {
-          <p>No hay paquetes con la prioridad seleccionada.</p>
-        }
-      </div>
+    <div class="empty-state" role="status">
+      <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+      @if (searchTerm()) {
+      <p>No hay paquetes que coincidan con «{{ searchTerm() }}».</p>
+      } @else {
+      <p>No hay paquetes con la prioridad seleccionada.</p>
+      }
+    </div>
     }
   </ion-list>
 </ion-content>
