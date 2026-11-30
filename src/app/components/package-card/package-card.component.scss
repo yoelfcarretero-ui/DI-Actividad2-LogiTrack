@@ -3,24 +3,11 @@
   width: 100%;
 }
 
-.card {
+.row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 8px 12px 14px;
-  border-left: 6px solid var(--ion-color-medium);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-
-  &.status-in_transit {
-    border-left-color: var(--ion-color-warning);
-  }
-  &.status-inspected {
-    border-left-color: var(--ion-color-success);
-  }
-  &.status-rejected {
-    border-left-color: var(--ion-color-danger);
-    background: rgba(var(--ion-color-danger-rgb), 0.06);
-  }
+  gap: 8px;
+  padding: 10px 4px 10px 16px;
 }
 
 .info {
@@ -31,39 +18,60 @@
 .tracking {
   font-family: 'Roboto Mono', ui-monospace, monospace;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  font-size: 16px;
+  margin: 0 0 2px;
 }
 
-.badges {
+/* Texto secundario #4b5563 sobre blanco → 7.6:1 (WCAG 1.4.3) */
+.hub,
+.meta {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.meta {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px;
-
-  > * {
-    white-space: nowrap;
-  }
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
-/* Chips de prioridad con contraste AA (WCAG 1.4.3) */
-.priority {
-  font-size: 13px;
+.status {
+  color: #111827;
   font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 4px;
+}
 
-  &.priority-critical {
-    background: #b91c1c; /* #fff → 6.5:1 */
-    color: #ffffff;
+/* El estado nunca se comunica solo con color: el punto acompaña al texto (WCAG 1.4.1) */
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  flex: none;
+
+  &.dot-in_transit {
+    background: #d97706;
   }
-  &.priority-standard {
-    background: #1e40af; /* #fff → 8.7:1 */
-    color: #ffffff;
+  &.dot-inspected {
+    background: #15803d;
   }
-  &.priority-low {
-    background: #e2e8f0; /* #1e293b → 11.9:1 */
-    color: #1e293b;
+  &.dot-rejected {
+    background: #b91c1c;
+  }
+}
+
+.sep {
+  margin: 0 6px;
+}
+
+.priority {
+  white-space: nowrap;
+
+  /* #b91c1c sobre blanco → 6.5:1 */
+  &.is-critical {
+    color: #b91c1c;
+    font-weight: 600;
   }
 }
 
@@ -72,20 +80,28 @@
   gap: 4px;
 }
 
-/* Objetivos táctiles de 48×48 px para uso con guantes (WCAG 2.5.5 / Material) */
+/* Objetivos táctiles de 48×48 px para uso con guantes (WCAG 2.5.5) */
 ion-button {
   --padding-start: 0;
   --padding-end: 0;
   min-width: 48px;
   min-height: 48px;
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
+}
+
+/* Iconos con contraste ≥ 3:1 sobre blanco (WCAG 1.4.11): #15803d 5.0:1 · #b91c1c 6.5:1 */
+.btn-ok {
+  --color: #15803d;
+}
+.btn-ko {
+  --color: #b91c1c;
 }
 
 /* Foco de teclado visible (WCAG 2.4.7) */
 ion-button.ion-focused,
 ion-button:focus-visible {
-  outline: 3px solid #fbbf24;
+  outline: 3px solid #1e40af;
   outline-offset: 2px;
   border-radius: 50%;
 }

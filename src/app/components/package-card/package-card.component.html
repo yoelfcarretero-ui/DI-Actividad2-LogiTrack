@@ -1,18 +1,19 @@
-<div class="card" [class]="'card status-' + pkg().status.toLowerCase()">
+<div class="row">
   <ion-label class="info">
     <h2 class="tracking">{{ pkg().trackingCode }}</h2>
     <p class="hub">{{ pkg().destinationHub }}</p>
-    <p class="meta">{{ pkg().weightKg | number: '1.1-1' }} kg · {{ pkg().timestamp | date: 'HH:mm' }}</p>
-    <div class="badges">
-      <ion-badge [color]="status().color">{{ status().label }}</ion-badge>
-      <span class="priority priority-{{ pkg().priority.toLowerCase() }}">Prioridad {{ priority().label }}</span>
-    </div>
+    <p class="meta">
+      <span class="dot dot-{{ pkg().status.toLowerCase() }}" aria-hidden="true"></span>
+      <span class="status">{{ status().label }}</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span class="priority" [class.is-critical]="pkg().priority === 'CRITICAL'">Prioridad {{ priority().label }}</span>
+    </p>
   </ion-label>
 
   <div class="actions" role="group" [attr.aria-label]="'Acciones para ' + pkg().trackingCode">
     <ion-button
       fill="clear"
-      color="success"
+      class="btn-ok"
       [disabled]="isInspected()"
       [attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como inspeccionado'"
       (click)="markAs('INSPECTED')"
@@ -21,7 +22,7 @@
     </ion-button>
     <ion-button
       fill="clear"
-      color="danger"
+      class="btn-ko"
       [disabled]="isRejected()"
       [attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como rechazado'"
       (click)="markAs('REJECTED')"

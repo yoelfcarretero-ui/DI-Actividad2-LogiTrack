@@ -1,8 +1,6 @@
 <ion-header>
-  <ion-toolbar color="primary">
-    <ion-title>
-      <span class="brand"><ion-icon name="cube-outline" aria-hidden="true"></ion-icon> LogiTrack</span>
-    </ion-title>
+  <ion-toolbar>
+    <ion-title>LogiTrack</ion-title>
     <ion-select
       slot="end"
       class="priority-select"
@@ -28,17 +26,12 @@
 </ion-header>
 
 <ion-content>
-  <section class="summary" aria-label="Resumen de la cinta">
-    <span>Total <strong>{{ stats().total }}</strong></span>
-    <span>En tránsito <strong>{{ stats().inTransit }}</strong></span>
-    <span>Inspeccionados <strong>{{ stats().inspected }}</strong></span>
-    <span>Rechazados <strong>{{ stats().rejected }}</strong></span>
-  </section>
+  <p class="summary" role="status">{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes</p>
 
-  <ion-list lines="full">
+  <ion-list lines="inset">
     @for (pkg of visiblePackages(); track pkg.id) {
     <ion-item-sliding #sliding>
-      <ion-item [class.is-critical]="pkg.priority === 'CRITICAL'">
+      <ion-item>
         <app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"></app-package-card>
       </ion-item>
 

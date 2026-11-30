@@ -1,6 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, input } from '@angular/core';
-import { IonBadge, IonButton, IonIcon, IonLabel } from '@ionic/angular';
+import { IonButton, IonIcon, IonLabel } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, closeCircleOutline } from 'ionicons/icons';
 
@@ -17,7 +16,7 @@ import type { PackageStatus, StatusChangeEvent, WarehousePackage } from '../../m
   templateUrl: './package-card.component.html',
   styleUrls: ['./package-card.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonLabel, IonBadge, IonButton, IonIcon, DatePipe, DecimalPipe],
+  imports: [IonLabel, IonButton, IonIcon],
 })
 export class PackageCardComponent {
   /** Paquete a representar (input Signal obligatorio y tipado). */

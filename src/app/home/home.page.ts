@@ -16,7 +16,7 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { cubeOutline, filterOutline, searchOutline } from 'ionicons/icons';
+import { searchOutline } from 'ionicons/icons';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 
 import { PackageCardComponent } from '../components/package-card/package-card.component';
@@ -88,7 +88,7 @@ export class HomePage {
   });
 
   constructor() {
-    addIcons({ cubeOutline, filterOutline, searchOutline });
+    addIcons({ searchOutline });
   }
 
   onSearch(value: string | null | undefined): void {
