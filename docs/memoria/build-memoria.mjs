@@ -215,10 +215,14 @@ ${imgs([
   ['t2-filtro-critica', 'Filtro de prioridad «Crítica» desde el <code>ion-select</code> de la toolbar.'],
 ])}
 <h2>3.2 Consola del navegador sin advertencias de renderizado</h2>
-<p>Mensajes de consola capturados durante toda la navegación de las capturas anteriores (carga, búsqueda, filtros, acciones). Solo aparecen
-los mensajes informativos de Vite/Angular en modo desarrollo; <b>ningún warning ni error</b>. La compilación de producción y el lint
-(<code>--max-warnings 0</code>) tampoco emiten advertencias.</p>
-${raw(read('docs/evidencias/console.log'), 'Consola del navegador (Chrome · iPhone 13) — capturada con Playwright')}
+<p>Captura de Google Chrome con DevTools abiertas, la barra de emulación de dispositivo activa y el panel <b>Console</b>: solo aparece el mensaje
+informativo «Angular is running in development mode», con el indicador <b>«No issues»</b> y <b>ningún warning ni error</b>.</p>
+${img('devtools-consola', 'Chrome + DevTools: emulación móvil y consola sin advertencias (http://localhost:8100/home).')}
+${img('devtools-inspector', 'Chrome + DevTools: inspector (Elements) con el árbol DOM de la app (<code>&lt;html lang="es"&gt;</code>, <code>app-root</code>) y los estilos aplicados.')}
+<p>Además, se registraron todos los mensajes de consola durante la navegación automatizada de las capturas anteriores (carga, búsqueda, filtros y
+acciones). Solo aparecen los mensajes informativos de Vite/Angular; la compilación de producción y el lint (<code>--max-warnings 0</code>) tampoco
+emiten advertencias.</p>
+${raw(read('docs/evidencias/console.log'), 'Consola del navegador (Chrome · iPhone 13) — registro completo de la sesión de capturas')}
 ${img('term-lint', 'Terminal: <code>npm run lint</code> — ESLint, typecheck y Prettier sin errores ni warnings.', 85)}
 
 <!-- ============================ 4 ============================ -->

@@ -328,16 +328,20 @@ se declara <code>as const satisfies readonly WarehousePackage[]</code>, lo que v
 <div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-lista-movil.png"/><figcaption>Figura 4. Lista con los tres estados: en tránsito (ámbar), inspeccionado (verde) y rechazado (rojo).</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-item-sliding.png"/><figcaption>Figura 5. <code>ion-item-sliding</code> abierto con las opciones Inspeccionar / Rechazar.</figcaption></figure></div>
 <div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-busqueda.png"/><figcaption>Figura 6. Búsqueda en tiempo real por trackingCode («LTK-6»).</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-estado-vacio.png"/><figcaption>Figura 7. Estado vacío renderizado por el bloque <code>@empty</code>.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-filtro-critica.png"/><figcaption>Figura 8. Filtro de prioridad «Crítica» desde el <code>ion-select</code> de la toolbar.</figcaption></figure></div>
 <h2>3.2 Consola del navegador sin advertencias de renderizado</h2>
-<p>Mensajes de consola capturados durante toda la navegación de las capturas anteriores (carga, búsqueda, filtros, acciones). Solo aparecen
-los mensajes informativos de Vite/Angular en modo desarrollo; <b>ningún warning ni error</b>. La compilación de producción y el lint
-(<code>--max-warnings 0</code>) tampoco emiten advertencias.</p>
-<div class="code "><div class="code-title">Consola del navegador (Chrome · iPhone 13) — capturada con Playwright</div><pre>[debug] [vite] connecting...
+<p>Captura de Google Chrome con DevTools abiertas, la barra de emulación de dispositivo activa y el panel <b>Console</b>: solo aparece el mensaje
+informativo «Angular is running in development mode», con el indicador <b>«No issues»</b> y <b>ningún warning ni error</b>.</p>
+<figure style="width:100%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/devtools-consola.png"/><figcaption>Figura 9. Chrome + DevTools: emulación móvil y consola sin advertencias (http://localhost:8100/home).</figcaption></figure>
+<figure style="width:100%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/devtools-inspector.png"/><figcaption>Figura 10. Chrome + DevTools: inspector (Elements) con el árbol DOM de la app (<code>&lt;html lang="es"&gt;</code>, <code>app-root</code>) y los estilos aplicados.</figcaption></figure>
+<p>Además, se registraron todos los mensajes de consola durante la navegación automatizada de las capturas anteriores (carga, búsqueda, filtros y
+acciones). Solo aparecen los mensajes informativos de Vite/Angular; la compilación de producción y el lint (<code>--max-warnings 0</code>) tampoco
+emiten advertencias.</p>
+<div class="code "><div class="code-title">Consola del navegador (Chrome · iPhone 13) — registro completo de la sesión de capturas</div><pre>[debug] [vite] connecting...
 [debug] [vite] connected.
 [log] Angular is running in development mode.
 [debug] [vite] connecting...
 [debug] [vite] connected.
 [log] Angular is running in development mode.</pre></div>
-<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-lint.png"/><figcaption>Figura 9. Terminal: <code>npm run lint</code> — ESLint, typecheck y Prettier sin errores ni warnings.</figcaption></figure>
+<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-lint.png"/><figcaption>Figura 11. Terminal: <code>npm run lint</code> — ESLint, typecheck y Prettier sin errores ni warnings.</figcaption></figure>
 
 <!-- ============================ 4 ============================ -->
 <h1>4. Tarea 3 — Componente visual reutilizable</h1>
@@ -437,7 +441,7 @@ recalculan solos y el componente hijo (OnPush) se repinta porque recibe una refe
   }
 }</pre></div>
 <h2>4.2 Antes y después de pulsar una acción</h2>
-<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-antes.png"/><figcaption>Figura 10. Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Contadores 4/2/2.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-inspeccionado.png"/><figcaption>Figura 11. Tras ✓ en LTK-1042-ES: pasa a «Inspeccionado» (borde verde), hora actualizada, contadores 3/3/2.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-rechazado.png"/><figcaption>Figura 12. Tras ✗ en LTK-3901-ES: «Rechazado», botón ✗ deshabilitado, contadores 2/3/3.</figcaption></figure></div>
+<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-antes.png"/><figcaption>Figura 12. Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Contadores 4/2/2.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-inspeccionado.png"/><figcaption>Figura 13. Tras ✓ en LTK-1042-ES: pasa a «Inspeccionado» (borde verde), hora actualizada, contadores 3/3/2.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-rechazado.png"/><figcaption>Figura 14. Tras ✗ en LTK-3901-ES: «Rechazado», botón ✗ deshabilitado, contadores 2/3/3.</figcaption></figure></div>
 <p>El cambio es inmediato y sin recargar: el badge, el color del borde, la hora, el estado de los botones y los contadores del resumen
 se actualizan reactivamente a partir de una única fuente de verdad. Este comportamiento está cubierto por tests unitarios:</p>
 <div class="code"><div class="code-title">package-card.component.spec.ts (extracto)</div><pre>  it(<span class="s">'emite statusChange con el id y el nuevo estado'</span>, () =&gt; {
@@ -468,7 +472,7 @@ se actualizan reactivamente a partir de una única fuente de verdad. Este compor
     expect(labels).toEqual([<span class="s">'Marcar LTK-0001-ES como inspeccionado'</span>, <span class="s">'Marcar LTK-0001-ES como rechazado'</span>]);
   });
 });</pre></div>
-<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-test.png"/><figcaption>Figura 13. Terminal: tests unitarios con Vitest — 4 ficheros, 7 tests superados.</figcaption></figure>
+<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-test.png"/><figcaption>Figura 15. Terminal: tests unitarios con Vitest — 4 ficheros, 7 tests superados.</figcaption></figure>
 
 <!-- ============================ 5 ============================ -->
 <h1>5. Tarea 4 — Auditoría y adaptación de accesibilidad (WCAG 2.1 AA)</h1>
@@ -476,7 +480,7 @@ se actualizan reactivamente a partir de una única fuente de verdad. Este compor
 <p>Se ejecutó Lighthouse 13.6 (CLI, categoría <i>Accessibility</i>, emulación móvil) sobre <code>http://localhost:8100/home</code> con la primera
 versión de la interfaz. Resultado: <b>84/100</b> con tres auditorías fallidas.</p>
 <div class="kpi"><div><b style="color:#c33">84</b><span>Accesibilidad inicial</span></div><div><b>3</b><span>auditorías fallidas</span></div><div><b style="color:#1a7f37">100</b><span>Accesibilidad final</span></div></div>
-<figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-inicial.png"/><figcaption>Figura 14. Lighthouse inicial: 84/100 — button-name, meta-viewport y color-contrast.</figcaption></figure>
+<figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-inicial.png"/><figcaption>Figura 16. Lighthouse inicial: 84/100 — button-name, meta-viewport y color-contrast.</figcaption></figure>
 <h2>5.2 Tabla comparativa de incumplimientos y soluciones</h2>
 <table class="t">
   <tr><th style="width:24%">Problema detectado</th><th style="width:18%">Criterio WCAG 2.1</th><th style="width:15%">Evidencia</th><th>Solución implementada</th></tr>
@@ -615,7 +619,7 @@ ion-button:focus-visible {
   --ion-text-color-step-300: #c8ccd3;
 }</pre></div>
 <h2>5.4 Auditoría final</h2>
-<figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-final.png"/><figcaption>Figura 15. Lighthouse final: Accesibilidad 100/100.</figcaption></figure>
+<figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-final.png"/><figcaption>Figura 17. Lighthouse final: Accesibilidad 100/100.</figcaption></figure>
 <div class="note ok">Lighthouse automatiza solo una parte de WCAG. Por eso se añadieron comprobaciones manuales (idioma, foco, tamaño de objetivo)
 y un test unitario que impide volver a introducir botones sin nombre accesible.</div>
 
@@ -946,8 +950,8 @@ echo "▶ Objetos subidos: $(aws s3 ls "s3:<span class="c">//${BUCKET}" --recurs
 echo "✔ Web publicada en: http:<span class="c">//${BUCKET}.s3-website.localhost.localstack.cloud:4566/"</span></pre></div>
 <div class="note">La imagen <code>localstack/localstack:latest</code> exige ya un <code>LOCALSTACK_AUTH_TOKEN</code> (licencia). Se fijó la versión <b>4.4</b>,
 última community que arranca sin cuenta, para que el entorno sea reproducible por cualquiera. El puerto de nginx es el 8088 porque el 8080 estaba ocupado en el equipo.</div>
-<figure style="width:92%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-docker.png"/><figcaption>Figura 16. Terminal: <code>docker compose</code> con los tres servicios, log del despliegue en S3 y respuesta HTTP de nginx.</figcaption></figure>
-<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-docker-nginx.png"/><figcaption>Figura 17. App servida por el contenedor nginx — http://localhost:8088/home</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-localstack-s3.png"/><figcaption>Figura 18. App servida desde S3 (LocalStack) — logitrack-web.s3-website.localhost.localstack.cloud:4566</figcaption></figure></div>
+<figure style="width:92%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-docker.png"/><figcaption>Figura 18. Terminal: <code>docker compose</code> con los tres servicios, log del despliegue en S3 y respuesta HTTP de nginx.</figcaption></figure>
+<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-docker-nginx.png"/><figcaption>Figura 19. App servida por el contenedor nginx — http://localhost:8088/home</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-localstack-s3.png"/><figcaption>Figura 20. App servida desde S3 (LocalStack) — logitrack-web.s3-website.localhost.localstack.cloud:4566</figcaption></figure></div>
 <h2>7.2 Pipeline CI/CD (GitHub Actions)</h2>
 <ol>
   <li><b>Lint · Tests · Build</b>: <code>npm ci</code>, ESLint + typecheck + Prettier, Vitest y build de producción (artefacto <code>www</code>).</li>
@@ -1054,8 +1058,8 @@ jobs:
       - name: Aviso
         <span class="k">if</span>: steps.check.outputs.enabled != <span class="s">'<span class="k">true</span>'</span>
         run: echo "::notice::Sin VERCEL_TOKEN — el despliegue lo realiza la integración Git de Vercel."</pre></div>
-<figure style="width:95%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/cicd-github-actions.png"/><figcaption>Figura 19. Ejecución del pipeline en GitHub Actions: los tres jobs en verde.</figcaption></figure>
-<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-gh-run.png"/><figcaption>Figura 20. Terminal: <code>gh run view</code> con el resultado del pipeline.</figcaption></figure>
+<figure style="width:95%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/cicd-github-actions.png"/><figcaption>Figura 21. Ejecución del pipeline en GitHub Actions: los tres jobs en verde.</figcaption></figure>
+<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-gh-run.png"/><figcaption>Figura 22. Terminal: <code>gh run view</code> con el resultado del pipeline.</figcaption></figure>
 
 <!-- ============================ 8 ============================ -->
 <h1>8. Despliegue en Vercel</h1>
@@ -1070,7 +1074,7 @@ de GitHub (<code>vercel git connect</code>), de forma que cada <i>push</i> a <co
   "outputDirectory": "www",
   "rewrites": [{ "source": "/((?!.*\\.).*)", "destination": "/index.html" }]
 }</pre></div>
-<div class="row"><figure style="width:45%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-vercel.png"/><figcaption>Figura 21. Producción en Vercel — https://logitrack-di-actividad2.vercel.app</figcaption></figure></div>
+<div class="row"><figure style="width:45%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-vercel.png"/><figcaption>Figura 23. Producción en Vercel — https://logitrack-di-actividad2.vercel.app</figcaption></figure></div>
 
 <!-- ============================ 9 ============================ -->
 <h1>9. Conclusiones</h1>
