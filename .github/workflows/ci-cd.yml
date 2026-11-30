@@ -1,0 +1,100 @@
+name: CI/CD LogiTrack
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1) Integración continua: calidad + tests + build
+  quality:
+    name: Lint · Tests · Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Lint (ESLint + Prettier + typecheck)
+        run: npm run lint
+      - name: Tests unitarios (Vitest)
+        run: npm run test:unit
+      - name: Build producción
+        run: npx ng build --configuration production
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www
+          path: www
+          retention-days: 7
+
+  # 2) Despliegue en contenedor + AWS emulado (LocalStack S3) con smoke test
+  docker-localstack:
+    name: Docker + LocalStack (S3)
+    needs: quality
+    runs-on: ubuntu-latest
+    services:
+      localstack:
+        image: localstack/localstack:4.4
+        ports:
+          - 4566:4566
+        env:
+          SERVICES: s3
+        options: >-
+          --health-cmd "curl -sf http://localhost:4566/_localstack/health"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build imagen web (nginx)
+        run: docker build --target web -t logitrack/web:${{ github.sha }} .
+      - name: Smoke test contenedor nginx
+        run: |
+          docker run -d --name web -p 8088:80 logitrack/web:${{ github.sha }}
+          for i in $(seq 1 20); do curl -sf http://localhost:8088/home >/dev/null && break; sleep 1; done
+          curl -sf http://localhost:8088/home | grep -q "LogiTrack Express"
+      - name: Build imagen s3-deploy
+        run: docker build --target s3-deploy -t logitrack/s3-deploy:${{ github.sha }} .
+      - name: Deploy a S3 (LocalStack)
+        run: |
+          docker run --rm --network ${{ job.services.localstack.network }} \
+            -e AWS_ENDPOINT_URL=http://localstack:4566 \
+            logitrack/s3-deploy:${{ github.sha }}
+      - name: Smoke test S3 website
+        run: curl -sf http://logitrack-web.s3-website.localhost.localstack.cloud:4566/ | grep -q "LogiTrack Express"
+
+  # 3) Entrega continua a Vercel (producción). Requiere los secrets
+  #    VERCEL_TOKEN, VERCEL_ORG_ID y VERCEL_PROJECT_ID; si no existen se omite.
+  #    (Además, el proyecto está conectado a Vercel por Git: cada push a main despliega.)
+  deploy-vercel:
+    name: Deploy Vercel
+    needs: [quality, docker-localstack]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar secrets
+        id: check
+        run: echo "enabled=${{ env.VERCEL_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          node-version: 24
+      - name: Vercel deploy --prod
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx vercel build --prod --token="$VERCEL_TOKEN"
+          npx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+      - name: Aviso
+        if: steps.check.outputs.enabled != 'true'
+        run: echo "::notice::Sin VERCEL_TOKEN — el despliegue lo realiza la integración Git de Vercel."

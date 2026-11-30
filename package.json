@@ -1,7 +1,7 @@
 {
   "name": "logitrack",
   "version": "0.0.1",
-  "author": "Ionic Framework",
+  "author": "Yoel Carretero",
   "homepage": "https://ionicframework.com/",
   "scripts": {
     "ng": "ng",
@@ -57,5 +57,5 @@
     "vitest": "^5.1.0"
   },
   "prettier": "@ionic/prettier-config",
-  "description": "An Ionic project"
+  "description": "LogiTrack Express - recepción de paquetes (Ionic + Angular)"
 }
