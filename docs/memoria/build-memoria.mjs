@@ -195,18 +195,18 @@ ${img('t1-ionic-serve-escritorio', 'Aplicación ejecutándose en local en el nav
 <!-- ============================ 3 ============================ -->
 <h1>3. Tarea 2 — Vista declarativa y enlace de datos</h1>
 <p>La vista principal se compone únicamente de componentes Ionic declarativos: <code>ion-header</code> con dos
-<code>ion-toolbar</code> (título + <code>ion-select</code> de prioridad; <code>ion-searchbar</code>), un resumen de contadores y un
+<code>ion-toolbar</code> (título + <code>ion-select</code> de prioridad; <code>ion-searchbar</code>), una línea de resumen («8 paquetes · 4 pendientes») y un
 <code>ion-list</code> con <code>ion-item-sliding</code> por paquete (deslizar para Inspeccionar/Rechazar).</p>
 <ul>
   <li><b>Control de flujo moderno:</b> <code>@for (…; track pkg.id)</code> con <code>@empty</code> y un <code>@if/@else</code> anidado que diferencia «sin resultados de búsqueda» de «sin paquetes de esa prioridad».</li>
-  <li><b>Interpolación:</b> contadores <code>{{ stats().total }}</code>, término buscado, código de seguimiento, etc.</li>
-  <li><b>Property binding:</b> <code>[value]</code>, <code>[disabled]</code>, <code>[class.is-critical]</code>, <code>[color]</code> del badge y <code>[class]</code> que cambia el borde lateral según el estado.</li>
+  <li><b>Interpolación:</b> resumen <code>{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes</code>, término buscado, código de seguimiento y la clase del punto de estado (<code>class="dot dot-{{ pkg().status.toLowerCase() }}"</code>).</li>
+  <li><b>Property binding:</b> <code>[value]</code>, <code>[disabled]</code>, <code>[class.is-critical]</code> (resalta en rojo la prioridad crítica) y <code>[attr.aria-label]</code> con el código de cada paquete.</li>
   <li><b>Event binding:</b> <code>(ionInput)</code>, <code>(ionChange)</code>, <code>(click)</code> y <code>(statusChange)</code> del componente hijo.</li>
 </ul>
 ${code('src/app/home/home.page.html', 'src/app/home/home.page.html')}
 <h2>3.1 Capturas en emulación móvil (iPhone 13, 390×844)</h2>
 ${imgs([
-  ['t2-lista-movil', 'Lista con los tres estados: en tránsito (ámbar), inspeccionado (verde) y rechazado (rojo).'],
+  ['t2-lista-movil', 'Interfaz minimalista: cada fila muestra código, destino y estado (punto de color + texto); la prioridad crítica se resalta en rojo.'],
   ['t2-item-sliding', '<code>ion-item-sliding</code> abierto con las opciones Inspeccionar / Rechazar.'],
 ])}
 ${imgs([
@@ -238,19 +238,19 @@ ${code('src/app/components/package-card/package-card.component.ts', 'package-car
 ${code('src/app/components/package-card/package-card.component.html', 'package-card.component.html')}
 <h2>4.1 Integración en el componente padre</h2>
 <p>Dentro del <code>@for</code>, el padre pasa el paquete por property binding y escucha el evento. El manejador delega en el servicio, que
-produce un array nuevo; como <code>visiblePackages</code> es un <code>computed()</code> que depende de él, la lista y los contadores se
+produce un array nuevo; como <code>visiblePackages</code> es un <code>computed()</code> que depende de él, la lista y el resumen se
 recalculan solos y el componente hijo (OnPush) se repinta porque recibe una referencia nueva.</p>
-${raw(`<ion-item [class.is-critical]="pkg.priority === 'CRITICAL'">
+${raw(`<ion-item>
   <app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"></app-package-card>
 </ion-item>`, 'home.page.html — uso del componente')}
 ${raw(read('src/app/home/home.page.ts').split('\n').filter((l, i, a) => i >= a.findIndex((x) => x.includes('onStatusChange(event'))).slice(0, 5).join('\n'), 'home.page.ts — captura del evento y actualización del estado')}
 <h2>4.2 Antes y después de pulsar una acción</h2>
 ${imgs([
-  ['t3-antes', 'Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Contadores 4/2/2.'],
-  ['t3-despues-inspeccionado', 'Tras ✓ en LTK-1042-ES: pasa a «Inspeccionado» (borde verde), hora actualizada, contadores 3/3/2.'],
-  ['t3-despues-rechazado', 'Tras ✗ en LTK-3901-ES: «Rechazado», botón ✗ deshabilitado, contadores 2/3/3.'],
+  ['t3-antes', 'Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Resumen: 4 pendientes.'],
+  ['t3-despues-inspeccionado', 'Tras ✓ en LTK-1042-ES: pasa a «Inspeccionado» (punto verde), botón ✓ deshabilitado, 3 pendientes.'],
+  ['t3-despues-rechazado', 'Tras ✗ en LTK-3901-ES: «Rechazado» (punto rojo), botón ✗ deshabilitado, 2 pendientes.'],
 ])}
-<p>El cambio es inmediato y sin recargar: el badge, el color del borde, la hora, el estado de los botones y los contadores del resumen
+<p>El cambio es inmediato y sin recargar: el texto y el punto de estado, el estado de los botones y el resumen de pendientes
 se actualizan reactivamente a partir de una única fuente de verdad. Este comportamiento está cubierto por tests unitarios:</p>
 ${code('src/app/components/package-card/package-card.component.spec.ts', 'package-card.component.spec.ts (extracto)', [27, 54])}
 ${img('term-test', 'Terminal: tests unitarios con Vitest — 4 ficheros, 7 tests superados.', 85)}
@@ -282,15 +282,27 @@ ${img('t4-lighthouse-inicial', 'Lighthouse inicial: 84/100 — button-name, meta
       <td><code>lang="es"</code> y <code>&lt;title&gt;</code> descriptivo («LogiTrack Express · Recepción de paquetes», 2.4.2).</td></tr>
   <tr><td>Ergonomía: botones de ~36 px, difíciles con guantes; foco poco visible.</td>
       <td><b>2.4.7</b> Foco visible (AA) · 2.5.5 Tamaño del objetivo (AAA, recomendación)</td><td>Revisión manual</td>
-      <td>Objetivos táctiles de 48×48 px y <code>outline</code> ámbar de 3 px en <code>:focus-visible</code>. Tema oscuro forzado (<code>dark.always.css</code>) para naves con poca luz y texto secundario aclarado (<code>#b6bac3</code>, 9.6:1).</td></tr>
+      <td>Objetivos táctiles de 48×48 px y <code>outline</code> ámbar de 3 px en <code>:focus-visible</code>. Tras el rediseño minimalista (5.5), todos los textos superan 7:1.</td></tr>
 </table>
 <h2>5.3 Correcciones en el código</h2>
 ${diff('caf274f 1d73487', 'src/app/components/package-card/package-card.component.html', 'git diff — package-card.component.html (aria-label e iconos decorativos)')}
 ${diff('caf274f 1d73487', 'src/index.html', 'git diff — src/index.html (idioma, título y zoom)')}
-${code('src/app/components/package-card/package-card.component.scss', 'package-card.component.scss — contraste, objetivos táctiles y foco', [49, 91])}
+${code('src/app/components/package-card/package-card.component.scss', 'package-card.component.scss (versión final) — contraste, objetivos táctiles y foco')}
 ${code('src/theme/variables.scss', 'src/theme/variables.scss — tema corporativo AA')}
 <h2>5.4 Auditoría final</h2>
 ${img('t4-lighthouse-final', 'Lighthouse final: Accesibilidad 100/100.', 78)}
+<h2>5.5 Rediseño minimalista manteniendo AA</h2>
+<p>Tras la auditoría se simplificó la interfaz para reducir ruido visual al operario: tema claro, toolbar sin color, una sola línea de resumen y filas
+sin bordes ni chips. El estado se indica con un punto de color <b>acompañado siempre de texto</b> (1.4.1) y la prioridad crítica en rojo. Se recalcularon
+los contrastes y se repitió Lighthouse con el mismo resultado de <b>100/100</b>:</p>
+<table class="t">
+  <tr><th>Elemento</th><th>Colores</th><th>Contraste</th><th>Criterio</th></tr>
+  <tr><td>Texto principal</td><td><code>#111827</code> sobre <code>#ffffff</code></td><td>17.7:1</td><td>1.4.3</td></tr>
+  <tr><td>Texto secundario (destino, resumen)</td><td><code>#4b5563</code> sobre <code>#ffffff</code></td><td>7.6:1</td><td>1.4.3</td></tr>
+  <tr><td>Prioridad crítica / icono ✗</td><td><code>#b91c1c</code> sobre <code>#ffffff</code></td><td>6.5:1</td><td>1.4.3 · 1.4.11</td></tr>
+  <tr><td>Icono ✓</td><td><code>#15803d</code> sobre <code>#ffffff</code></td><td>5.0:1</td><td>1.4.11 (≥ 3:1)</td></tr>
+  <tr><td>Foco de teclado</td><td>contorno <code>#1e40af</code> de 3 px</td><td>8.7:1</td><td>2.4.7</td></tr>
+</table>
 <div class="note ok">Lighthouse automatiza solo una parte de WCAG. Por eso se añadieron comprobaciones manuales (idioma, foco, tamaño de objetivo)
 y un test unitario que impide volver a introducir botones sin nombre accesible.</div>
 

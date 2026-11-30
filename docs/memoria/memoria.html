@@ -243,19 +243,17 @@ se declara <code>as const satisfies readonly WarehousePackage[]</code>, lo que v
 <!-- ============================ 3 ============================ -->
 <h1>3. Tarea 2 — Vista declarativa y enlace de datos</h1>
 <p>La vista principal se compone únicamente de componentes Ionic declarativos: <code>ion-header</code> con dos
-<code>ion-toolbar</code> (título + <code>ion-select</code> de prioridad; <code>ion-searchbar</code>), un resumen de contadores y un
+<code>ion-toolbar</code> (título + <code>ion-select</code> de prioridad; <code>ion-searchbar</code>), una línea de resumen («8 paquetes · 4 pendientes») y un
 <code>ion-list</code> con <code>ion-item-sliding</code> por paquete (deslizar para Inspeccionar/Rechazar).</p>
 <ul>
   <li><b>Control de flujo moderno:</b> <code>@for (…; track pkg.id)</code> con <code>@empty</code> y un <code>@if/@else</code> anidado que diferencia «sin resultados de búsqueda» de «sin paquetes de esa prioridad».</li>
-  <li><b>Interpolación:</b> contadores <code>{{ stats().total }}</code>, término buscado, código de seguimiento, etc.</li>
-  <li><b>Property binding:</b> <code>[value]</code>, <code>[disabled]</code>, <code>[class.is-critical]</code>, <code>[color]</code> del badge y <code>[class]</code> que cambia el borde lateral según el estado.</li>
+  <li><b>Interpolación:</b> resumen <code>{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes</code>, término buscado, código de seguimiento y la clase del punto de estado (<code>class="dot dot-{{ pkg().status.toLowerCase() }}"</code>).</li>
+  <li><b>Property binding:</b> <code>[value]</code>, <code>[disabled]</code>, <code>[class.is-critical]</code> (resalta en rojo la prioridad crítica) y <code>[attr.aria-label]</code> con el código de cada paquete.</li>
   <li><b>Event binding:</b> <code>(ionInput)</code>, <code>(ionChange)</code>, <code>(click)</code> y <code>(statusChange)</code> del componente hijo.</li>
 </ul>
 <div class="code"><div class="code-title">src/app/home/home.page.html</div><pre>&lt;ion-header&gt;
-  &lt;ion-toolbar color="primary"&gt;
-    &lt;ion-title&gt;
-      &lt;span <span class="k">class</span>="brand"&gt;&lt;ion-icon name="cube-outline" aria-hidden="<span class="k">true</span>"&gt;&lt;/ion-icon&gt; LogiTrack&lt;/span&gt;
-    &lt;/ion-title&gt;
+  &lt;ion-toolbar&gt;
+    &lt;ion-title&gt;LogiTrack&lt;/ion-title&gt;
     &lt;ion-select
       slot="end"
       <span class="k">class</span>="priority-select"
@@ -281,17 +279,12 @@ se declara <code>as const satisfies readonly WarehousePackage[]</code>, lo que v
 &lt;/ion-header&gt;
 
 &lt;ion-content&gt;
-  &lt;section <span class="k">class</span>="summary" aria-label="Resumen de la cinta"&gt;
-    &lt;span&gt;Total &lt;strong&gt;{{ stats().total }}&lt;/strong&gt;&lt;/span&gt;
-    &lt;span&gt;En tránsito &lt;strong&gt;{{ stats().inTransit }}&lt;/strong&gt;&lt;/span&gt;
-    &lt;span&gt;Inspeccionados &lt;strong&gt;{{ stats().inspected }}&lt;/strong&gt;&lt;/span&gt;
-    &lt;span&gt;Rechazados &lt;strong&gt;{{ stats().rejected }}&lt;/strong&gt;&lt;/span&gt;
-  &lt;/section&gt;
+  &lt;p <span class="k">class</span>="summary" role="status"&gt;{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes&lt;/p&gt;
 
-  &lt;ion-list lines="full"&gt;
+  &lt;ion-list lines="inset"&gt;
     <span class="d">@for</span> (pkg of visiblePackages(); track pkg.id) {
     &lt;ion-item-sliding #sliding&gt;
-      &lt;ion-item [<span class="k">class</span>.is-critical]="pkg.priority === <span class="s">'CRITICAL'</span>"&gt;
+      &lt;ion-item&gt;
         &lt;app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"&gt;&lt;/app-package-card&gt;
       &lt;/ion-item&gt;
 
@@ -325,7 +318,7 @@ se declara <code>as const satisfies readonly WarehousePackage[]</code>, lo que v
   &lt;/ion-list&gt;
 &lt;/ion-content&gt;</pre></div>
 <h2>3.1 Capturas en emulación móvil (iPhone 13, 390×844)</h2>
-<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-lista-movil.png"/><figcaption>Figura 4. Lista con los tres estados: en tránsito (ámbar), inspeccionado (verde) y rechazado (rojo).</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-item-sliding.png"/><figcaption>Figura 5. <code>ion-item-sliding</code> abierto con las opciones Inspeccionar / Rechazar.</figcaption></figure></div>
+<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-lista-movil.png"/><figcaption>Figura 4. Interfaz minimalista: cada fila muestra código, destino y estado (punto de color + texto); la prioridad crítica se resalta en rojo.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-item-sliding.png"/><figcaption>Figura 5. <code>ion-item-sliding</code> abierto con las opciones Inspeccionar / Rechazar.</figcaption></figure></div>
 <div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-busqueda.png"/><figcaption>Figura 6. Búsqueda en tiempo real por trackingCode («LTK-6»).</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-estado-vacio.png"/><figcaption>Figura 7. Estado vacío renderizado por el bloque <code>@empty</code>.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-filtro-critica.png"/><figcaption>Figura 8. Filtro de prioridad «Crítica» desde el <code>ion-select</code> de la toolbar.</figcaption></figure></div>
 <h2>3.2 Consola del navegador sin advertencias de renderizado</h2>
 <p>Captura de Google Chrome con DevTools abiertas, la barra de emulación de dispositivo activa y el panel <b>Console</b>: solo aparece el mensaje
@@ -352,9 +345,8 @@ Recibe el paquete con <code>input.required&lt;WarehousePackage&gt;()</code> y co
 <code>PackageStatus</code> en lugar de <code>string</code> (es un subtipo, compatible con la firma del enunciado, pero impide emitir estados inexistentes).
 Los dos <code>ion-button</code> usan los iconos <code>checkmark-circle-outline</code> y <code>close-circle-outline</code>, y se deshabilitan
 si el paquete ya está en ese estado (además <code>markAs()</code> evita emisiones redundantes).</p>
-<div class="code"><div class="code-title">package-card.component.ts</div><pre><span class="k">import</span> { DatePipe, DecimalPipe } <span class="k">from</span> <span class="s">'@angular/common'</span>;
-<span class="k">import</span> { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, input } <span class="k">from</span> <span class="s">'@angular/core'</span>;
-<span class="k">import</span> { IonBadge, IonButton, IonIcon, IonLabel } <span class="k">from</span> <span class="s">'@ionic/angular'</span>;
+<div class="code"><div class="code-title">package-card.component.ts</div><pre><span class="k">import</span> { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, input } <span class="k">from</span> <span class="s">'@angular/core'</span>;
+<span class="k">import</span> { IonButton, IonIcon, IonLabel } <span class="k">from</span> <span class="s">'@ionic/angular'</span>;
 <span class="k">import</span> { addIcons } <span class="k">from</span> <span class="s">'ionicons'</span>;
 <span class="k">import</span> { checkmarkCircleOutline, closeCircleOutline } <span class="k">from</span> <span class="s">'ionicons/icons'</span>;
 
@@ -371,7 +363,7 @@ si el paquete ya está en ese estado (además <code>markAs()</code> evita emisio
   templateUrl: <span class="s">'./package-card.component.html'</span>,
   styleUrls: [<span class="s">'./package-card.component.scss'</span>],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonLabel, IonBadge, IonButton, IonIcon, DatePipe, DecimalPipe],
+  imports: [IonLabel, IonButton, IonIcon],
 })
 <span class="k">export</span> <span class="k">class</span> PackageCardComponent {
   <span class="c">/** Paquete a representar (input Signal obligatorio y tipado). */</span>
@@ -396,21 +388,22 @@ si el paquete ya está en ese estado (además <code>markAs()</code> evita emisio
     this.statusChange.emit({ id: this.pkg().id, newStatus });
   }
 }</pre></div>
-<div class="code"><div class="code-title">package-card.component.html</div><pre>&lt;div <span class="k">class</span>="card" [<span class="k">class</span>]="<span class="s">'card status-'</span> + pkg().status.toLowerCase()"&gt;
+<div class="code"><div class="code-title">package-card.component.html</div><pre>&lt;div <span class="k">class</span>="row"&gt;
   &lt;ion-label <span class="k">class</span>="info"&gt;
     &lt;h2 <span class="k">class</span>="tracking"&gt;{{ pkg().trackingCode }}&lt;/h2&gt;
     &lt;p <span class="k">class</span>="hub"&gt;{{ pkg().destinationHub }}&lt;/p&gt;
-    &lt;p <span class="k">class</span>="meta"&gt;{{ pkg().weightKg | number: <span class="s">'1.1-1'</span> }} kg · {{ pkg().timestamp | date: <span class="s">'HH:mm'</span> }}&lt;/p&gt;
-    &lt;div <span class="k">class</span>="badges"&gt;
-      &lt;ion-badge [color]="status().color"&gt;{{ status().label }}&lt;/ion-badge&gt;
-      &lt;span <span class="k">class</span>="priority priority-{{ pkg().priority.toLowerCase() }}"&gt;Prioridad {{ priority().label }}&lt;/span&gt;
-    &lt;/div&gt;
+    &lt;p <span class="k">class</span>="meta"&gt;
+      &lt;span <span class="k">class</span>="dot dot-{{ pkg().status.toLowerCase() }}" aria-hidden="<span class="k">true</span>"&gt;&lt;/span&gt;
+      &lt;span <span class="k">class</span>="status"&gt;{{ status().label }}&lt;/span&gt;
+      &lt;span <span class="k">class</span>="sep" aria-hidden="<span class="k">true</span>"&gt;·&lt;/span&gt;
+      &lt;span <span class="k">class</span>="priority" [<span class="k">class</span>.is-critical]="pkg().priority === <span class="s">'CRITICAL'</span>"&gt;Prioridad {{ priority().label }}&lt;/span&gt;
+    &lt;/p&gt;
   &lt;/ion-label&gt;
 
   &lt;div <span class="k">class</span>="actions" role="group" [attr.aria-label]="<span class="s">'Acciones para '</span> + pkg().trackingCode"&gt;
     &lt;ion-button
       fill="clear"
-      color="success"
+      <span class="k">class</span>="btn-ok"
       [disabled]="isInspected()"
       [attr.aria-label]="<span class="s">'Marcar '</span> + pkg().trackingCode + <span class="s">' como inspeccionado'</span>"
       (click)="markAs(<span class="s">'INSPECTED'</span>)"
@@ -419,7 +412,7 @@ si el paquete ya está en ese estado (además <code>markAs()</code> evita emisio
     &lt;/ion-button&gt;
     &lt;ion-button
       fill="clear"
-      color="danger"
+      <span class="k">class</span>="btn-ko"
       [disabled]="isRejected()"
       [attr.aria-label]="<span class="s">'Marcar '</span> + pkg().trackingCode + <span class="s">' como rechazado'</span>"
       (click)="markAs(<span class="s">'REJECTED'</span>)"
@@ -430,9 +423,9 @@ si el paquete ya está en ese estado (además <code>markAs()</code> evita emisio
 &lt;/div&gt;</pre></div>
 <h2>4.1 Integración en el componente padre</h2>
 <p>Dentro del <code>@for</code>, el padre pasa el paquete por property binding y escucha el evento. El manejador delega en el servicio, que
-produce un array nuevo; como <code>visiblePackages</code> es un <code>computed()</code> que depende de él, la lista y los contadores se
+produce un array nuevo; como <code>visiblePackages</code> es un <code>computed()</code> que depende de él, la lista y el resumen se
 recalculan solos y el componente hijo (OnPush) se repinta porque recibe una referencia nueva.</p>
-<div class="code "><div class="code-title">home.page.html — uso del componente</div><pre>&lt;ion-item [class.is-critical]="pkg.priority === 'CRITICAL'"&gt;
+<div class="code "><div class="code-title">home.page.html — uso del componente</div><pre>&lt;ion-item&gt;
   &lt;app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"&gt;&lt;/app-package-card&gt;
 &lt;/ion-item&gt;</pre></div>
 <div class="code "><div class="code-title">home.page.ts — captura del evento y actualización del estado</div><pre>  onStatusChange(event: StatusChangeEvent, sliding?: IonItemSliding): void {
@@ -441,8 +434,8 @@ recalculan solos y el componente hijo (OnPush) se repinta porque recibe una refe
   }
 }</pre></div>
 <h2>4.2 Antes y después de pulsar una acción</h2>
-<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-antes.png"/><figcaption>Figura 12. Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Contadores 4/2/2.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-inspeccionado.png"/><figcaption>Figura 13. Tras ✓ en LTK-1042-ES: pasa a «Inspeccionado» (borde verde), hora actualizada, contadores 3/3/2.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-rechazado.png"/><figcaption>Figura 14. Tras ✗ en LTK-3901-ES: «Rechazado», botón ✗ deshabilitado, contadores 2/3/3.</figcaption></figure></div>
-<p>El cambio es inmediato y sin recargar: el badge, el color del borde, la hora, el estado de los botones y los contadores del resumen
+<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-antes.png"/><figcaption>Figura 12. Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Resumen: 4 pendientes.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-inspeccionado.png"/><figcaption>Figura 13. Tras ✓ en LTK-1042-ES: pasa a «Inspeccionado» (punto verde), botón ✓ deshabilitado, 3 pendientes.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-rechazado.png"/><figcaption>Figura 14. Tras ✗ en LTK-3901-ES: «Rechazado» (punto rojo), botón ✗ deshabilitado, 2 pendientes.</figcaption></figure></div>
+<p>El cambio es inmediato y sin recargar: el texto y el punto de estado, el estado de los botones y el resumen de pendientes
 se actualizan reactivamente a partir de una única fuente de verdad. Este comportamiento está cubierto por tests unitarios:</p>
 <div class="code"><div class="code-title">package-card.component.spec.ts (extracto)</div><pre>  it(<span class="s">'emite statusChange con el id y el nuevo estado'</span>, () =&gt; {
     <span class="k">const</span> fixture = setup();
@@ -501,7 +494,7 @@ versión de la interfaz. Resultado: <b>84/100</b> con tres auditorías fallidas.
       <td><code>lang="es"</code> y <code>&lt;title&gt;</code> descriptivo («LogiTrack Express · Recepción de paquetes», 2.4.2).</td></tr>
   <tr><td>Ergonomía: botones de ~36 px, difíciles con guantes; foco poco visible.</td>
       <td><b>2.4.7</b> Foco visible (AA) · 2.5.5 Tamaño del objetivo (AAA, recomendación)</td><td>Revisión manual</td>
-      <td>Objetivos táctiles de 48×48 px y <code>outline</code> ámbar de 3 px en <code>:focus-visible</code>. Tema oscuro forzado (<code>dark.always.css</code>) para naves con poca luz y texto secundario aclarado (<code>#b6bac3</code>, 9.6:1).</td></tr>
+      <td>Objetivos táctiles de 48×48 px y <code>outline</code> ámbar de 3 px en <code>:focus-visible</code>. Tras el rediseño minimalista (5.5), todos los textos superan 7:1.</td></tr>
 </table>
 <h2>5.3 Correcciones en el código</h2>
 <div class="code diff"><div class="code-title">git diff — package-card.component.html (aria-label e iconos decorativos)</div><pre><span class="hunk">@@ -7,26 +7,28 @@</span>
@@ -558,24 +551,80 @@ versión de la interfaz. Resultado: <b>84/100</b> con tres auditorías fallidas.
      &lt;meta name="format-detection" content="telephone=no" /&gt;
      &lt;meta name="msapplication-tap-highlight" content="no" /&gt;
 </pre></div>
-<div class="code"><div class="code-title">package-card.component.scss — contraste, objetivos táctiles y foco</div><pre><span class="c">/* Chips de prioridad con contraste AA (WCAG 1.4.3) */</span>
-.priority {
-  font-size: 13px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 4px;
+<div class="code"><div class="code-title">package-card.component.scss (versión final) — contraste, objetivos táctiles y foco</div><pre>:host {
+  display: block;
+  width: 100%;
+}
 
-  &amp;.priority-critical {
-    background: #b91c1c; <span class="c">/* #fff → 6.5:1 */</span>
-    color: #ffffff;
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px 10px 16px;
+}
+
+.info {
+  flex: 1;
+  margin: 0;
+}
+
+.tracking {
+  font-family: <span class="s">'Roboto Mono'</span>, ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 16px;
+  margin: 0 0 2px;
+}
+
+<span class="c">/* Texto secundario #4b5563 sobre blanco → 7.6:1 (WCAG 1.4.3) */</span>
+.hub,
+.meta {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.status {
+  color: #111827;
+  font-weight: 600;
+}
+
+<span class="c">/* El estado nunca se comunica solo con color: el punto acompaña al texto (WCAG 1.4.1) */</span>
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  flex: none;
+
+  &amp;.dot-in_transit {
+    background: #d97706;
   }
-  &amp;.priority-standard {
-    background: #1e40af; <span class="c">/* #fff → 8.7:1 */</span>
-    color: #ffffff;
+  &amp;.dot-inspected {
+    background: #15803d;
   }
-  &amp;.priority-low {
-    background: #e2e8f0; <span class="c">/* #1e293b → 11.9:1 */</span>
-    color: #1e293b;
+  &amp;.dot-rejected {
+    background: #b91c1c;
+  }
+}
+
+.sep {
+  margin: 0 6px;
+}
+
+.priority {
+  white-space: nowrap;
+
+  <span class="c">/* #b91c1c sobre blanco → 6.5:1 */</span>
+  &amp;.is-critical {
+    color: #b91c1c;
+    font-weight: 600;
   }
 }
 
@@ -584,24 +633,32 @@ versión de la interfaz. Resultado: <b>84/100</b> con tres auditorías fallidas.
   gap: 4px;
 }
 
-<span class="c">/* Objetivos táctiles de 48×48 px para uso con guantes (WCAG 2.5.5 / Material) */</span>
+<span class="c">/* Objetivos táctiles de 48×48 px para uso con guantes (WCAG 2.5.5) */</span>
 ion-button {
   --padding-start: 0;
   --padding-end: 0;
   min-width: 48px;
   min-height: 48px;
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
+}
+
+<span class="c">/* Iconos con contraste ≥ 3:1 sobre blanco (WCAG 1.4.11): #15803d 5.0:1 · #b91c1c 6.5:1 */</span>
+.btn-ok {
+  --color: #15803d;
+}
+.btn-ko {
+  --color: #b91c1c;
 }
 
 <span class="c">/* Foco de teclado visible (WCAG 2.4.7) */</span>
 ion-button.ion-focused,
 ion-button:focus-visible {
-  outline: 3px solid #fbbf24;
+  outline: 3px solid #1e40af;
   outline-offset: 2px;
   border-radius: 50%;
 }</pre></div>
-<div class="code"><div class="code-title">src/theme/variables.scss — tema corporativo AA</div><pre><span class="c">// Tema corporativo LogiTrack Express — modo oscuro forzado para naves de baja luminosidad.</span>
+<div class="code"><div class="code-title">src/theme/variables.scss — tema corporativo AA</div><pre><span class="c">// Tema corporativo LogiTrack Express — claro y minimalista.</span>
 <span class="c">// Todos los pares color/contraste cumplen WCAG 2.1 AA (≥ 4.5:1 en texto normal).</span>
 <span class="c">// https://ionicframework.com/docs/theming/</span>
 
@@ -614,12 +671,25 @@ ion-button:focus-visible {
   --ion-color-primary-shade: #1a389a;
   --ion-color-primary-tint: #3553b7;
 
-  <span class="c">/* Texto secundario más claro que el gris por defecto: #b6bac3 sobre #121212 → 9.6:1 */</span>
-  --ion-text-color-step-400: #b6bac3;
-  --ion-text-color-step-300: #c8ccd3;
+  <span class="c">/* Fondo y texto neutros: #111827 sobre #ffffff → 17.7:1 */</span>
+  --ion-background-color: #ffffff;
+  --ion-text-color: #111827;
+  --ion-toolbar-background: #ffffff;
 }</pre></div>
 <h2>5.4 Auditoría final</h2>
 <figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-final.png"/><figcaption>Figura 17. Lighthouse final: Accesibilidad 100/100.</figcaption></figure>
+<h2>5.5 Rediseño minimalista manteniendo AA</h2>
+<p>Tras la auditoría se simplificó la interfaz para reducir ruido visual al operario: tema claro, toolbar sin color, una sola línea de resumen y filas
+sin bordes ni chips. El estado se indica con un punto de color <b>acompañado siempre de texto</b> (1.4.1) y la prioridad crítica en rojo. Se recalcularon
+los contrastes y se repitió Lighthouse con el mismo resultado de <b>100/100</b>:</p>
+<table class="t">
+  <tr><th>Elemento</th><th>Colores</th><th>Contraste</th><th>Criterio</th></tr>
+  <tr><td>Texto principal</td><td><code>#111827</code> sobre <code>#ffffff</code></td><td>17.7:1</td><td>1.4.3</td></tr>
+  <tr><td>Texto secundario (destino, resumen)</td><td><code>#4b5563</code> sobre <code>#ffffff</code></td><td>7.6:1</td><td>1.4.3</td></tr>
+  <tr><td>Prioridad crítica / icono ✗</td><td><code>#b91c1c</code> sobre <code>#ffffff</code></td><td>6.5:1</td><td>1.4.3 · 1.4.11</td></tr>
+  <tr><td>Icono ✓</td><td><code>#15803d</code> sobre <code>#ffffff</code></td><td>5.0:1</td><td>1.4.11 (≥ 3:1)</td></tr>
+  <tr><td>Foco de teclado</td><td>contorno <code>#1e40af</code> de 3 px</td><td>8.7:1</td><td>2.4.7</td></tr>
+</table>
 <div class="note ok">Lighthouse automatiza solo una parte de WCAG. Por eso se añadieron comprobaciones manuales (idioma, foco, tamaño de objetivo)
 y un test unitario que impide volver a introducir botones sin nombre accesible.</div>
 
