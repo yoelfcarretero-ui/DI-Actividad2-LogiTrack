@@ -1,0 +1,10 @@
+<html><head><meta charset="utf-8"><style>
+  body { font-family: Calibri, sans-serif; font-size: 11pt; color: #000000; }
+  p, li { font-family: Calibri, sans-serif; font-size: 11pt; }
+  td p { font-family: Calibri, sans-serif; }
+  </style></head><body><p style="text-align:justify;margin:0 0 6pt 0"><b>Arquitectura Component-Driven con MVVM:</b> la interfaz se divide en componentes autónomos con entradas y salidas definidas; el Model
+contiene datos y reglas, el ViewModel expone el estado y la View lo representa de forma declarativa. Con <b>Standalone Components</b> cada
+componente importa lo que usa, sin NgModule. Los <b>Signals</b> aportan reactividad síncrona con <i>computed()</i> memoizado, y RxJS se reserva
+para operadores de tiempo; <i>toSignal()</i> liga la suscripción al ciclo de vida del componente y evita fugas de memoria.</p><p style="text-align:justify;margin:0 0 6pt 0"><b>Accesibilidad WCAG 2.1 AA:</b> criterios clave 1.4.3 (contraste 4,5:1), 1.4.1 (no solo color), 1.4.4 (zoom), 2.4.7 (foco visible),
+3.1.1 (idioma) y 4.1.2 (nombre de los controles), comprobados con Lighthouse. <b>Despliegue:</b> Docker empaqueta la app, LocalStack emula S3 de
+AWS en local y GitHub Actions automatiza calidad y despliegue (CI/CD).</p></body></html>

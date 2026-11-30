@@ -1,0 +1,555 @@
+<html><head><meta charset="utf-8"><style>
+  body { font-family: Calibri, sans-serif; font-size: 11pt; color: #000000; }
+  p, li { font-family: Calibri, sans-serif; font-size: 11pt; }
+  td p { font-family: Calibri, sans-serif; }
+  </style></head><body><h3 style="font-family:Calibri;font-size:12pt;font-weight:bold;color:#000000;margin:12pt 0 4pt 0">Tarea 1 — Andamiaje, arquitectura Standalone y modelo de datos</h3><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Creación del proyecto con Ionic CLI</h4><p style="text-align:justify;margin:0 0 6pt 0">Se generó un proyecto en blanco con la plantilla <b>angular-standalone</b> (Ionic CLI 7.2.1). No contiene ningún <i>NgModule</i>: la
+aplicación arranca con <i>bootstrapApplication()</i> en <i>main.ts</i> y las rutas cargan componentes con <i>loadComponent</i>.</p><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-ionic-start.png" width="560" height="525"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 1. Terminal: creación del proyecto con ionic start logitrack blank --type=angular-standalone.</p><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Tipado estricto</h4><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">tsconfig.json — compilerOptions (extracto)</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">"strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true</pre></td></tr></table><p style="text-align:justify;margin:0 0 6pt 0">Además, <i>angularCompilerOptions</i> activa <i>strictTemplates</i>, <i>strictInjectionParameters</i> y <i>strictInputAccessModifiers</i>,
+de modo que los bindings de las plantillas también se comprueban en compilación.</p><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Modelo WarehousePackage</h4><p style="text-align:justify;margin:0 0 6pt 0">Se usan <b>uniones de literales</b> para <i>priority</i> y <i>status</i> (no <i>string</i>), propiedades <i>readonly</i> para forzar
+actualizaciones inmutables y un tipo <i>StatusChangeEvent</i> que tipa el evento del componente hijo (Tarea 3).</p><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">src/app/models/package.model.ts</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">/**
+ * Modelo de dominio de LogiTrack Express.
+ * Capa "Model" del patrón MVVM: solo tipos y reglas puras, sin dependencias de Angular.
+ */
+
+export type PackagePriority = 'CRITICAL' | 'STANDARD' | 'LOW';
+
+export type PackageStatus = 'IN_TRANSIT' | 'INSPECTED' | 'REJECTED';
+
+export interface WarehousePackage {
+  /** Identificador único (UUID v4). */
+  readonly id: string;
+  /** Código de seguimiento con formato LTK-XXXX-ES. */
+  readonly trackingCode: string;
+  readonly destinationHub: string;
+  readonly weightKg: number;
+  readonly priority: PackagePriority;
+  readonly status: PackageStatus;
+  readonly timestamp: Date;
+}
+
+/** Payload que emite el componente hijo al padre cuando el operario cambia el estado. */
+export interface StatusChangeEvent {
+  readonly id: string;
+  readonly newStatus: PackageStatus;
+}
+
+/** Filtro de prioridad de la toolbar: una prioridad concreta o todas. */
+export type PriorityFilter = PackagePriority | 'ALL';
+
+/** Formato oficial del código de seguimiento: LTK-XXXX-ES (4 dígitos). */
+export const TRACKING_CODE_PATTERN = /^LTK-\d{4}-ES$/;
+
+export function isValidTrackingCode(code: string): boolean {
+  return TRACKING_CODE_PATTERN.test(code);
+}</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Servicio de datos PackageService con Signals</h4><p style="text-align:justify;margin:0 0 6pt 0">El estado vive en un <i>signal</i> <b>privado</b> y se expone con <i>asReadonly()</i>: ninguna vista puede mutarlo. El array semilla se
+declara <i>as const satisfies readonly WarehousePackage[]</i>, lo que valida cada objeto contra el modelo y lo hace inmutable.
+<i>updateStatus()</i> crea un array nuevo con <i>map</i> y spread, y <i>stats</i> es un <i>computed()</i> memoizado.</p><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">src/app/services/package.service.ts (store reactivo)</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">/**
+ * Store reactivo de paquetes (capa "ViewModel/estado" del patrón MVVM).
+ * - El estado vive en un `signal` privado: nadie fuera del servicio puede mutarlo.
+ * - Se expone como `Signal` de solo lectura y se actualiza de forma inmutable.
+ */
+@Injectable({ providedIn: 'root' })
+export class PackageService {
+  private readonly _packages = signal&lt;readonly WarehousePackage[]&gt;(INITIAL_PACKAGES);
+
+  /** Lista de paquetes de solo lectura para las vistas. */
+  readonly packages = this._packages.asReadonly();
+
+  /** Contadores derivados por estado (se recalculan solo cuando cambia la lista). */
+  readonly stats = computed(() =&gt; {
+    const list = this._packages();
+    return {
+      total: list.length,
+      inTransit: list.filter((p) =&gt; p.status === 'IN_TRANSIT').length,
+      inspected: list.filter((p) =&gt; p.status === 'INSPECTED').length,
+      rejected: list.filter((p) =&gt; p.status === 'REJECTED').length,
+    };
+  });
+
+  /** Cambia el estado de un paquete creando un nuevo array (actualización inmutable). */
+  updateStatus(id: string, newStatus: PackageStatus): void {
+    this._packages.update((list) =&gt;
+      list.map((pkg) =&gt; (pkg.id === id ? { ...pkg, status: newStatus, timestamp: new Date() } : pkg)),
+    );
+  }
+}</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Ejecución en local (ionic serve)</h4><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-ionic-serve.png" width="560" height="745"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 2. Terminal: ionic serve compilando y sirviendo en http://localhost:8100.</p><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t1-ionic-serve-escritorio.png" width="560" height="333"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 3. Aplicación ejecutándose en local en el navegador (http://localhost:8100/home).</p><h3 style="font-family:Calibri;font-size:12pt;font-weight:bold;color:#000000;margin:12pt 0 4pt 0">Tarea 2 — Vista declarativa y enlace de datos</h3><p style="text-align:justify;margin:0 0 6pt 0">La vista principal se compone de componentes declarativos de Ionic: <i>ion-header</i> con dos <i>ion-toolbar</i> (título y
+<i>ion-select</i> de prioridad; <i>ion-searchbar</i>), una línea de resumen («8 paquetes · 4 pendientes») y un <i>ion-list</i> con un
+<i>ion-item-sliding</i> por paquete (deslizar para Inspeccionar o Rechazar).</p><ul style="margin-top:0;margin-bottom:6pt"><li style="margin-bottom:2pt"><b>Control de flujo moderno:</b> <i>@for (…; track pkg.id)</i> con <i>@empty</i> y un <i>@if/@else</i> anidado que diferencia «sin resultados de búsqueda» de «sin paquetes de esa prioridad».</li><li style="margin-bottom:2pt"><b>Interpolación:</b> resumen <i>{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes</i>, término buscado, código de seguimiento y etiquetas.</li><li style="margin-bottom:2pt"><b>Property binding que varía el estilo según el estado:</b> <i>[class.is-inspected]</i> (✓ junto al código), <i>[class.is-rejected]</i> (código tachado), <i>[style.background-color]="statusColor()"</i> (punto de estado), <i>[class.is-critical]</i> (prioridad crítica en rojo), <i>[disabled]</i> y <i>[attr.aria-label]</i>.</li><li style="margin-bottom:2pt"><b>Enlace bidireccional:</b> <i>[(ngModel)]="searchTerm"</i> en el <i>ion-searchbar</i> y <i>[(ngModel)]="priorityFilter"</i> en el <i>ion-select</i>, enlazados directamente a <i>signals</i> escribibles.</li><li style="margin-bottom:2pt"><b>Event binding:</b> <i>(click)</i> y <i>(statusChange)</i> del componente hijo.</li></ul><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">src/app/home/home.page.html</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">&lt;ion-header&gt;
+  &lt;ion-toolbar&gt;
+    &lt;ion-title&gt;LogiTrack&lt;/ion-title&gt;
+    &lt;ion-select
+      slot="end"
+      class="priority-select"
+      interface="popover"
+      aria-label="Filtrar por prioridad"
+      [(ngModel)]="priorityFilter"
+    &gt;
+      &lt;ion-select-option value="ALL"&gt;Todas&lt;/ion-select-option&gt;
+      &lt;ion-select-option value="CRITICAL"&gt;Crítica&lt;/ion-select-option&gt;
+      &lt;ion-select-option value="STANDARD"&gt;Estándar&lt;/ion-select-option&gt;
+      &lt;ion-select-option value="LOW"&gt;Baja&lt;/ion-select-option&gt;
+    &lt;/ion-select&gt;
+  &lt;/ion-toolbar&gt;
+  &lt;ion-toolbar&gt;
+    &lt;ion-searchbar placeholder="Buscar LTK-XXXX-ES" inputmode="search" [(ngModel)]="searchTerm"&gt;&lt;/ion-searchbar&gt;
+  &lt;/ion-toolbar&gt;
+&lt;/ion-header&gt;
+
+&lt;ion-content&gt;
+  &lt;p class="summary" role="status"&gt;{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes&lt;/p&gt;
+
+  &lt;ion-list lines="inset"&gt;
+    @for (pkg of visiblePackages(); track pkg.id) {
+    &lt;ion-item-sliding #sliding&gt;
+      &lt;ion-item&gt;
+        &lt;app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"&gt;&lt;/app-package-card&gt;
+      &lt;/ion-item&gt;
+
+      &lt;ion-item-options side="end"&gt;
+        &lt;ion-item-option
+          color="success"
+          [disabled]="pkg.status === 'INSPECTED'"
+          (click)="onStatusChange({ id: pkg.id, newStatus: 'INSPECTED' }, sliding)"
+        &gt;
+          Inspeccionar
+        &lt;/ion-item-option&gt;
+        &lt;ion-item-option
+          color="danger"
+          [disabled]="pkg.status === 'REJECTED'"
+          (click)="onStatusChange({ id: pkg.id, newStatus: 'REJECTED' }, sliding)"
+        &gt;
+          Rechazar
+        &lt;/ion-item-option&gt;
+      &lt;/ion-item-options&gt;
+    &lt;/ion-item-sliding&gt;
+    } @empty {
+    &lt;div class="empty-state" role="status"&gt;
+      &lt;ion-icon name="search-outline" aria-hidden="true"&gt;&lt;/ion-icon&gt;
+      @if (searchTerm()) {
+      &lt;p&gt;No hay paquetes que coincidan con «{{ searchTerm() }}».&lt;/p&gt;
+      } @else {
+      &lt;p&gt;No hay paquetes con la prioridad seleccionada.&lt;/p&gt;
+      }
+    &lt;/div&gt;
+    }
+  &lt;/ion-list&gt;
+&lt;/ion-content&gt;</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Capturas en emulación móvil (iPhone 13, 390×844)</h4><table style="border-collapse:collapse;margin:6pt auto" align="center"><tr><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-lista-movil.png" width="170" height="289"></td><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-item-sliding.png" width="170" height="289"></td><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-busqueda.png" width="170" height="289"></td></tr><tr><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:170px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 4. Lista con los tres estados: en tránsito, inspeccionado y rechazado.</p></td><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:170px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 5. ion-item-sliding abierto: Inspeccionar / Rechazar.</p></td><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:170px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 6. Búsqueda en tiempo real («LTK-6»).</p></td></tr></table><table style="border-collapse:collapse;margin:6pt auto" align="center"><tr><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-estado-vacio.png" width="170" height="289"></td><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-filtro-critica.png" width="170" height="289"></td></tr><tr><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:170px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 7. Estado vacío del bloque @empty.</p></td><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:170px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 8. Filtro «Crítica» aplicado.</p></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Navegador con DevTools: consola sin advertencias e inspector</h4><p style="text-align:justify;margin:0 0 6pt 0">Captura de Google Chrome con DevTools abiertas y emulación de <b>iPhone 12 Pro</b> (390×844, agente de usuario iOS, por lo que Ionic
+aplica el estilo iOS). En el panel <b>Console</b> solo aparece el mensaje informativo «Angular is running in development mode», con el
+indicador <b>«No issues»</b>: ningún warning ni error de renderizado.</p><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/devtools-consola.png" width="560" height="336"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 9. Chrome + DevTools: emulación iPhone 12 Pro y consola sin advertencias («No issues»).</p><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/devtools-inspector.png" width="560" height="336"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 10. Chrome + DevTools: inspector (Elements) con el árbol DOM (html lang="es", app-root) y los estilos aplicados.</p><h3 style="font-family:Calibri;font-size:12pt;font-weight:bold;color:#000000;margin:12pt 0 4pt 0">Tarea 3 — Componente visual reutilizable</h3><p style="text-align:justify;margin:0 0 6pt 0"><i>PackageCardComponent</i> es un componente <b>standalone, OnPush y de presentación</b>: no inyecta <i>PackageService</i>, así que puede
+reutilizarse en cualquier pantalla que tenga un <i>WarehousePackage</i>. Recibe el paquete con <i>input.required&lt;WarehousePackage&gt;()</i> y
+comunica la intención del operario con <i>@Output() statusChange = new EventEmitter&lt;StatusChangeEvent&gt;()</i>. <i>newStatus</i> se tipa
+como <i>PackageStatus</i> en lugar de <i>string</i>: es compatible con la firma del enunciado pero impide emitir estados inexistentes. Los dos
+<i>ion-button</i> usan los iconos <i>checkmark-circle-outline</i> y <i>close-circle-outline</i> y se deshabilitan si el paquete ya está en ese
+estado (además <i>markAs()</i> evita emisiones redundantes).</p><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Generación con Ionic CLI</h4><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-ionic-generate.png" width="560" height="107"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 11. Terminal: ionic generate component components/package-card.</p><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">package-card.component.ts — esqueleto standalone generado por la CLI</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">import { Component, OnInit } from '@angular/core';
+
+@Component({
+  selector: 'app-package-card',
+  templateUrl: './package-card.component.html',
+  styleUrls: ['./package-card.component.scss'],
+  imports: [],
+})
+export class PackageCardComponent implements OnInit {
+  constructor() {}
+
+  ngOnInit() {}
+}</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Implementación del componente</h4><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">package-card.component.ts</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">import { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, input } from '@angular/core';
+import { IonButton, IonIcon, IonLabel } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { checkmarkCircleOutline, closeCircleOutline } from 'ionicons/icons';
+
+import { PRIORITY_META, STATUS_DOT_COLOR, STATUS_META } from '../../models/package-ui';
+import type { PackageStatus, StatusChangeEvent, WarehousePackage } from '../../models/package.model';
+
+/**
+ * Componente de presentación ("dumb component") reutilizable.
+ * - No inyecta PackageService: recibe datos por input() y comunica intenciones por @Output().
+ * - OnPush + Signals: solo se re-renderiza cuando cambia la referencia del paquete.
+ */
+@Component({
+  selector: 'app-package-card',
+  templateUrl: './package-card.component.html',
+  styleUrls: ['./package-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IonLabel, IonButton, IonIcon],
+})
+export class PackageCardComponent {
+  /** Paquete a representar (input Signal obligatorio y tipado). */
+  readonly pkg = input.required&lt;WarehousePackage&gt;();
+
+  /** Notifica al contenedor el nuevo estado elegido por el operario. */
+  @Output() readonly statusChange = new EventEmitter&lt;StatusChangeEvent&gt;();
+
+  readonly status = computed(() =&gt; STATUS_META[this.pkg().status]);
+  readonly priority = computed(() =&gt; PRIORITY_META[this.pkg().priority]);
+  readonly isInspected = computed(() =&gt; this.pkg().status === 'INSPECTED');
+  readonly isRejected = computed(() =&gt; this.pkg().status === 'REJECTED');
+  /** Color del indicador de estado, enlazado con [style.background-color]. */
+  readonly statusColor = computed(() =&gt; STATUS_DOT_COLOR[this.pkg().status]);
+
+  constructor() {
+    addIcons({ checkmarkCircleOutline, closeCircleOutline });
+  }
+
+  markAs(newStatus: PackageStatus): void {
+    if (this.pkg().status === newStatus) {
+      return; // evita emisiones redundantes
+    }
+    this.statusChange.emit({ id: this.pkg().id, newStatus });
+  }
+}</pre></td></tr></table><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">package-card.component.html</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">&lt;div class="row" [class.is-rejected]="isRejected()" [class.is-inspected]="isInspected()"&gt;
+  &lt;ion-label class="info"&gt;
+    &lt;h2 class="tracking"&gt;{{ pkg().trackingCode }}&lt;/h2&gt;
+    &lt;p class="hub"&gt;{{ pkg().destinationHub }}&lt;/p&gt;
+    &lt;p class="meta"&gt;
+      &lt;span class="dot" [style.background-color]="statusColor()" aria-hidden="true"&gt;&lt;/span&gt;
+      &lt;span class="status"&gt;{{ status().label }}&lt;/span&gt;
+      &lt;span class="sep" aria-hidden="true"&gt;·&lt;/span&gt;
+      &lt;span class="priority" [class.is-critical]="pkg().priority === 'CRITICAL'"&gt;Prioridad {{ priority().label }}&lt;/span&gt;
+    &lt;/p&gt;
+  &lt;/ion-label&gt;
+
+  &lt;div class="actions" role="group" [attr.aria-label]="'Acciones para ' + pkg().trackingCode"&gt;
+    &lt;ion-button
+      fill="clear"
+      class="btn-ok"
+      [disabled]="isInspected()"
+      [attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como inspeccionado'"
+      (click)="markAs('INSPECTED')"
+    &gt;
+      &lt;ion-icon slot="icon-only" name="checkmark-circle-outline" aria-hidden="true"&gt;&lt;/ion-icon&gt;
+    &lt;/ion-button&gt;
+    &lt;ion-button
+      fill="clear"
+      class="btn-ko"
+      [disabled]="isRejected()"
+      [attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como rechazado'"
+      (click)="markAs('REJECTED')"
+    &gt;
+      &lt;ion-icon slot="icon-only" name="close-circle-outline" aria-hidden="true"&gt;&lt;/ion-icon&gt;
+    &lt;/ion-button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Integración en el componente padre</h4><p style="text-align:justify;margin:0 0 6pt 0">Dentro del <i>@for</i>, el padre pasa el paquete por property binding y escucha el evento. El manejador delega en el servicio, que
+produce un array nuevo; como <i>visiblePackages</i> es un <i>computed()</i> que depende de él, la lista y el resumen se recalculan solos y el
+hijo (OnPush) se repinta porque recibe una referencia nueva.</p><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">home.page.html — uso del componente</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">&lt;ion-item&gt;
+  &lt;app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"&gt;&lt;/app-package-card&gt;
+&lt;/ion-item&gt;</pre></td></tr></table><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">home.page.ts — captura del evento y actualización del estado</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">  onStatusChange(event: StatusChangeEvent, sliding?: IonItemSliding): void {
+    this.packageService.updateStatus(event.id, event.newStatus);
+    void sliding?.close();
+  }</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Antes y después de pulsar una acción</h4><table style="border-collapse:collapse;margin:6pt auto" align="center"><tr><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-antes.png" width="170" height="289"></td><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-inspeccionado.png" width="170" height="289"></td><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-rechazado.png" width="170" height="289"></td></tr><tr><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:170px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 12. Antes: LTK-1042-ES y LTK-3901-ES en tránsito; 4 pendientes.</p></td><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:170px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 13. Tras ✓ en LTK-1042-ES: Inspeccionado, ✓ junto al código, 3 pendientes.</p></td><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:170px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 14. Tras ✗ en LTK-3901-ES: Rechazado, código tachado, 2 pendientes.</p></td></tr></table><p style="text-align:justify;margin:0 0 6pt 0">El cambio es inmediato y sin recargar: el texto y el punto de estado, el ✓ o el tachado del código, el estado de los botones y el
+resumen de pendientes se actualizan a partir de una única fuente de verdad (cubierto además por tests unitarios con Vitest).</p><h3 style="font-family:Calibri;font-size:12pt;font-weight:bold;color:#000000;margin:12pt 0 4pt 0">Tarea 4 — Auditoría y adaptación de accesibilidad (WCAG 2.1 AA)</h3><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Auditoría inicial</h4><p style="text-align:justify;margin:0 0 6pt 0">Se ejecutó Lighthouse 13.6 (CLI, categoría Accessibility, emulación móvil) sobre http://localhost:8100/home con la primera versión de
+la interfaz. Resultado: <b>84/100</b> con tres auditorías fallidas (button-name, meta-viewport y color-contrast).</p><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-inicial.png" width="380" height="518"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 15. Lighthouse inicial: Accesibilidad 84/100.</p><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Tabla comparativa de incumplimientos y soluciones</h4><table style="border-collapse:collapse;width:100%;margin:4pt 0 10pt 0" width="100%">
+<tr><td style="background:#1F2D3D;border:1px solid #1F2D3D;padding:3pt 5pt;width:24%"><p style="margin:0;font-size:9.5pt;font-weight:bold;color:#FFFFFF">Problema detectado</p></td><td style="background:#1F2D3D;border:1px solid #1F2D3D;padding:3pt 5pt;width:18%"><p style="margin:0;font-size:9.5pt;font-weight:bold;color:#FFFFFF">Criterio WCAG 2.1</p></td><td style="background:#1F2D3D;border:1px solid #1F2D3D;padding:3pt 5pt;width:15%"><p style="margin:0;font-size:9.5pt;font-weight:bold;color:#FFFFFF">Evidencia</p></td><td style="background:#1F2D3D;border:1px solid #1F2D3D;padding:3pt 5pt;width:43%"><p style="margin:0;font-size:9.5pt;font-weight:bold;color:#FFFFFF">Solución implementada</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Los ion-button solo-icono (✓/✗) se renderizan como &lt;button&gt; sin texto: el lector de pantalla anuncia «botón» sin más.</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt"><b>4.1.2</b> Nombre, función, valor (A)</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Lighthouse button-name (16 nodos)</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">[attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como inspeccionado'" (Ionic lo hereda al botón nativo); iconos con aria-hidden="true"; contenedor role="group" con etiqueta.</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Chip de prioridad con texto #b8bcc6 sobre #f4f5f8: contraste 1,74:1.</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt"><b>1.4.3</b> Contraste mínimo (AA, ≥ 4,5:1)</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Lighthouse color-contrast</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Colores con contraste AA (6,5:1 a 11,9:1) y texto «Prioridad …» para no depender solo del color (1.4.1).</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Texto del ion-select blanco sobre el primario por defecto #4d8dff: 3,19:1.</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt"><b>1.4.3</b> Contraste mínimo (AA)</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Lighthouse color-contrast</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Primario corporativo #1e40af con contraste blanco 8,7:1 en theme/variables.scss.</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Viewport con maximum-scale=1.0, user-scalable=no: el operario no puede ampliar.</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt"><b>1.4.4</b> Cambio de tamaño del texto (AA)</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Lighthouse meta-viewport</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Se eliminan minimum-scale, maximum-scale y user-scalable del meta viewport.</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">html lang="en" con contenido en español (revisión manual).</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt"><b>3.1.1</b> Idioma de la página (A)</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Revisión manual</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">lang="es" y título descriptivo «LogiTrack Express · Recepción de paquetes» (2.4.2).</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Ergonomía: botones de unos 36 px, difíciles con guantes; foco poco visible.</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt"><b>2.4.7</b> Foco visible (AA) · 2.5.5 Tamaño del objetivo (AAA)</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Revisión manual</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Objetivos táctiles de 48×48 px y contorno de 3 px en :focus-visible.</p></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Correcciones en el código</h4><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">git diff — package-card.component.html (aria-label e iconos decorativos)</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap"><span style="color:#6E40C9">@@ -7,26 +7,28 @@</span>
+     &lt;/p&gt;
+     &lt;div class="badges"&gt;
+       &lt;ion-badge [color]="status().color"&gt;{{ status().label }}&lt;/ion-badge&gt;
+<span style="background:#FFEBE9;color:#82071E">-      &lt;span class="priority priority-{{ pkg().priority.toLowerCase() }}"&gt;{{ priority().label }}&lt;/span&gt;</span>
+<span style="background:#DAFBE1;color:#116329">+      &lt;span class="priority priority-{{ pkg().priority.toLowerCase() }}"&gt;Prioridad {{ priority().label }}&lt;/span&gt;</span>
+     &lt;/div&gt;
+   &lt;/ion-label&gt;
+ 
+<span style="background:#FFEBE9;color:#82071E">-  &lt;div class="actions"&gt;</span>
+<span style="background:#DAFBE1;color:#116329">+  &lt;div class="actions" role="group" [attr.aria-label]="'Acciones para ' + pkg().trackingCode"&gt;</span>
+     &lt;ion-button
+       fill="clear"
+       color="success"
+       [disabled]="isInspected()"
+<span style="background:#DAFBE1;color:#116329">+      [attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como inspeccionado'"</span>
+       (click)="markAs('INSPECTED')"
+     &gt;
+<span style="background:#FFEBE9;color:#82071E">-      &lt;ion-icon slot="icon-only" name="checkmark-circle-outline"&gt;&lt;/ion-icon&gt;</span>
+<span style="background:#DAFBE1;color:#116329">+      &lt;ion-icon slot="icon-only" name="checkmark-circle-outline" aria-hidden="true"&gt;&lt;/ion-icon&gt;</span>
+     &lt;/ion-button&gt;
+     &lt;ion-button
+       fill="clear"
+       color="danger"
+       [disabled]="isRejected()"
+<span style="background:#DAFBE1;color:#116329">+      [attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como rechazado'"</span>
+       (click)="markAs('REJECTED')"
+     &gt;
+<span style="background:#FFEBE9;color:#82071E">-      &lt;ion-icon slot="icon-only" name="close-circle-outline"&gt;&lt;/ion-icon&gt;</span>
+<span style="background:#DAFBE1;color:#116329">+      &lt;ion-icon slot="icon-only" name="close-circle-outline" aria-hidden="true"&gt;&lt;/ion-icon&gt;</span>
+     &lt;/ion-button&gt;
+   &lt;/div&gt;
+ &lt;/div&gt;</pre></td></tr></table><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">git diff — src/index.html (idioma, título y zoom)</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap"><span style="color:#6E40C9">@@ -1,15 +1,15 @@</span>
+ &lt;!doctype html&gt;
+<span style="background:#FFEBE9;color:#82071E">-&lt;html lang="en"&gt;</span>
+<span style="background:#DAFBE1;color:#116329">+&lt;html lang="es"&gt;</span>
+   &lt;head&gt;
+     &lt;meta charset="utf-8" /&gt;
+<span style="background:#FFEBE9;color:#82071E">-    &lt;title&gt;Ionic App&lt;/title&gt;</span>
+<span style="background:#DAFBE1;color:#116329">+    &lt;title&gt;LogiTrack Express · Recepción de paquetes&lt;/title&gt;</span>
+ 
+     &lt;base href="/" /&gt;
+ 
+     &lt;meta name="color-scheme" content="light dark" /&gt;
+     &lt;meta
+       name="viewport"
+<span style="background:#FFEBE9;color:#82071E">-      content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"</span>
+<span style="background:#DAFBE1;color:#116329">+      content="viewport-fit=cover, width=device-width, initial-scale=1.0"</span>
+     /&gt;
+     &lt;meta name="format-detection" content="telephone=no" /&gt;
+     &lt;meta name="msapplication-tap-highlight" content="no" /&gt;</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Auditoría final</h4><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-final.png" width="380" height="518"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 16. Lighthouse final: Accesibilidad 100/100.</p><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Rediseño minimalista manteniendo AA</h4><p style="text-align:justify;margin:0 0 6pt 0">Tras la auditoría se simplificó la interfaz para reducir ruido visual: tema claro, toolbar sin color, una sola línea de resumen y
+filas sin bordes ni chips. El estado se indica con un punto de color <b>siempre acompañado de texto</b> (1.4.1). Todos los textos superan 5:1 de contraste y Lighthouse volvió a dar <b>100/100</b>.</p><h3 style="font-family:Calibri;font-size:12pt;font-weight:bold;color:#000000;margin:12pt 0 4pt 0">Tarea 5 — Interacción con IA: auditoría crítica y refactorización reactiva</h3><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Prompt exacto utilizado</h4><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">Prompt enviado al asistente de IA (Claude)</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">Estoy haciendo una app con Ionic 8 y Angular (standalone components). Tengo un servicio PackageService con un array de paquetes (interfaz WarehousePackage con id, trackingCode tipo 'LTK-1234-ES', destinationHub, weightKg, priority, status y timestamp) y en home.page.html un ion-searchbar. Genérame un método de filtrado reactivo para la barra de búsqueda que filtre los paquetes por trackingCode usando operadores de RxJS (debounceTime, distinctUntilChanged y switchMap). Dame el código del componente TS y el HTML.</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Respuesta textual de la IA</h4><p style="text-align:justify;margin:0 0 6pt 0">Se reproduce íntegra y sin modificar (también en docs/ia/respuesta-ia.md del repositorio).</p><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">Respuesta literal de la IA</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap">Aquí tienes una implementación con un `Subject` que recibe el texto de la barra, seguido de `debounceTime`, `distinctUntilChanged` y `switchMap`, y el resultado se muestra con `async`.
+
+## Servicio: `package.service.ts`
+
+```ts
+import { Injectable } from '@angular/core';
+import { Observable, of } from 'rxjs';
+
+export interface WarehousePackage {
+  id: string;
+  trackingCode: string;      // p. ej. 'LTK-1234-ES'
+  destinationHub: string;
+  weightKg: number;
+  priority: 'alta' | 'media' | 'baja';
+  status: string;
+  timestamp: Date;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PackageService {
+  private readonly packages: WarehousePackage[] = [
+    // ...tu array de paquetes
+  ];
+
+  getAll(): WarehousePackage[] {
+    return this.packages;
+  }
+
+  // Devuelve un Observable para que switchMap pueda cancelar búsquedas anteriores.
+  // Si más adelante consultas una API HTTP, basta con devolver ese Observable aquí.
+  searchByTrackingCode(term: string): Observable&lt;WarehousePackage[]&gt; {
+    const query = term.trim().toUpperCase();
+
+    const result = query
+      ? this.packages.filter(p =&gt; p.trackingCode.toUpperCase().includes(query))
+      : this.packages;
+
+    return of(result);
+  }
+}
+```
+
+## Componente: `home.page.ts`
+
+```ts
+import { Component, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { Subject } from 'rxjs';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  startWith,
+  switchMap,
+} from 'rxjs/operators';
+import {
+  IonHeader, IonToolbar, IonTitle, IonContent,
+  IonSearchbar, IonList, IonItem, IonLabel, IonNote,
+} from '@ionic/angular/standalone';
+import { PackageService, WarehousePackage } from '../services/package.service';
+
+@Component({
+  selector: 'app-home',
+  templateUrl: 'home.page.html',
+  standalone: true,
+  imports: [
+    AsyncPipe,
+    IonHeader, IonToolbar, IonTitle, IonContent,
+    IonSearchbar, IonList, IonItem, IonLabel, IonNote,
+  ],
+})
+export class HomePage {
+  private readonly packageService = inject(PackageService);
+
+  // Flujo de texto introducido en la barra de búsqueda
+  private readonly searchTerms = new Subject&lt;string&gt;();
+
+  readonly packages$ = this.searchTerms.pipe(
+    map(term =&gt; term.trim()),
+    debounceTime(300),                 // espera a que el usuario deje de escribir
+    distinctUntilChanged(),            // ignora términos repetidos consecutivos
+    switchMap(term =&gt;                  // cancela la búsqueda anterior y lanza la nueva
+      this.packageService.searchByTrackingCode(term)
+    ),
+    startWith(this.packageService.getAll()) // muestra todos los paquetes al inicio
+  );
+
+  onSearch(event: CustomEvent): void {
+    this.searchTerms.next(event.detail.value ?? '');
+  }
+}
+```
+
+## Plantilla: `home.page.html`
+
+```html
+&lt;ion-header&gt;
+  &lt;ion-toolbar&gt;
+    &lt;ion-title&gt;Paquetes&lt;/ion-title&gt;
+  &lt;/ion-toolbar&gt;
+  &lt;ion-toolbar&gt;
+    &lt;ion-searchbar
+      placeholder="Buscar por código (p. ej. LTK-1234-ES)"
+      (ionInput)="onSearch($event)"&gt;
+    &lt;/ion-searchbar&gt;
+  &lt;/ion-toolbar&gt;
+&lt;/ion-header&gt;
+
+&lt;ion-content&gt;
+  &lt;ion-list&gt;
+    @for (pkg of (packages$ | async) ?? []; track pkg.id) {
+      &lt;ion-item&gt;
+        &lt;ion-label&gt;
+          &lt;h2&gt;{{ pkg.trackingCode }}&lt;/h2&gt;
+          &lt;p&gt;{{ pkg.destinationHub }} · {{ pkg.weightKg }} kg&lt;/p&gt;
+        &lt;/ion-label&gt;
+        &lt;ion-note slot="end"&gt;{{ pkg.status }}&lt;/ion-note&gt;
+      &lt;/ion-item&gt;
+    } @empty {
+      &lt;ion-item&gt;
+        &lt;ion-label&gt;No se encontraron paquetes&lt;/ion-label&gt;
+      &lt;/ion-item&gt;
+    }
+  &lt;/ion-list&gt;
+&lt;/ion-content&gt;
+```
+
+## Notas
+
+- **Por qué cada operador:** `debounceTime(300)` evita filtrar en cada pulsación, `distinctUntilChanged()` evita trabajo repetido si el texto no cambia de verdad, y `switchMap` cancela la búsqueda anterior si llega una nueva. Con un array local `of()` se completa de inmediato, pero con HTTP el `switchMap` evita que respuestas antiguas sobrescriban resultados nuevos.
+- **Evento de la barra:** uso `(ionInput)` porque emite en cada tecla. Si prefieres esperar a que el usuario termine, cambia a `(ionChange)` y puedes quitar el `debounceTime`.
+- **Tipos:** adapta `priority` y `status` a los valores reales de tu proyecto. Si `timestamp` es un string ISO, cambia el tipo.
+- **Búsqueda:** `includes` busca en cualquier parte del código. Si quieres solo prefijos, usa `startsWith`.
+- **Sin `async`:** si prefieres no usar el pipe, puedes suscribirte en `ngOnInit` con `takeUntilDestroyed()` de `@angular/core/rxjs-interop`, pero el `async` pipe ya gestiona la suscripción.</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Análisis crítico de la propuesta</h4><table style="border-collapse:collapse;width:100%;margin:4pt 0 10pt 0" width="100%">
+<tr><td style="background:#1F2D3D;border:1px solid #1F2D3D;padding:3pt 5pt;width:24%"><p style="margin:0;font-size:9.5pt;font-weight:bold;color:#FFFFFF">Aspecto</p></td><td style="background:#1F2D3D;border:1px solid #1F2D3D;padding:3pt 5pt;width:11%"><p style="margin:0;font-size:9.5pt;font-weight:bold;color:#FFFFFF">Gravedad</p></td><td style="background:#1F2D3D;border:1px solid #1F2D3D;padding:3pt 5pt;width:65%"><p style="margin:0;font-size:9.5pt;font-weight:bold;color:#FFFFFF">Análisis</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt"><b>Estado obsoleto (bug funcional)</b></p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Alta</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">startWith(getAll()) y of(result) emiten una <b>foto</b> del array. El stream solo vuelve a emitir cuando el usuario teclea, así que al marcar un paquete como INSPECTED/REJECTED (Tarea 3) la lista <b>no se actualiza</b> hasta la siguiente pulsación. Tampoco se combina con el filtro de prioridad sin añadir combineLatest.</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt"><b>Fugas de memoria / suscripciones</b></p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Media</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Tal cual <b>no hay una fuga directa</b>: el async pipe se desuscribe al destruir la vista. Pero el patrón es frágil: el Subject nunca se completa y la propia IA sugiere suscribirse en ngOnInit; cualquier subscribe() manual sin takeUntilDestroyed() mantendría vivo el componente tras navegar.</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt"><b>Tipado: any implícito</b></p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Alta</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">onSearch(event: CustomEvent) sin genérico equivale a CustomEvent&lt;any&gt;: event.detail.value es any y escapa al strict de la Tarea 1 sin aviso del compilador.</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt"><b>Tipado: modelo incoherente</b></p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Alta</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Redefine WarehousePackage dentro del servicio con priority: 'alta' | 'media' | 'baja' (incompatible con 'CRITICAL' | 'STANDARD' | 'LOW') y status: string. Duplicar el modelo rompe la separación de capas.</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt"><b>Encapsulación del estado</b></p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">Media</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;"><p style="margin:0;font-size:9.5pt">getAll() devuelve la referencia del array interno mutable: cualquier consumidor puede corromper el estado.</p></td></tr>
+<tr><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt"><b>Complejidad accidental</b></p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">Baja</p></td><td style="border:1px solid #C9D1DC;padding:3pt 5pt;vertical-align:top;background:#F4F6F9"><p style="margin:0;font-size:9.5pt">switchMap sobre of() síncrono no cancela nada útil; standalone: true es redundante desde Angular 19 y no usa OnPush.</p></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Solución integrada: Signals + computed() + RxJS solo para el tiempo</h4><p style="text-align:justify;margin:0 0 6pt 0">RxJS se mantiene solo donde aporta valor: <i>toObservable(searchTerm)</i> → <i>debounceTime(250)</i> → normalización →
+<i>distinctUntilChanged()</i> → <i>toSignal()</i>. El filtrado se hace en un <i>computed()</i> que depende de tres señales (paquetes del servicio,
+prioridad y término amortiguado), así que se recalcula ante cualquier cambio de estado. No hay <i>switchMap</i> porque el filtrado es
+síncrono y local; con una API se añadiría dentro del pipe antes de <i>toSignal()</i>, conservando la cancelación automática.</p><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">git diff — home.page.ts: de filtrado directo a búsqueda con debounce vía toSignal/computed</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap"><span style="color:#6E40C9">@@ -1,4 +1,5 @@</span>
+ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+<span style="background:#DAFBE1;color:#116329">+import { toObservable, toSignal } from '@angular/core/rxjs-interop';</span>
+ import {
+   IonContent,
+   IonHeader,
+<span style="color:#6E40C9">@@ -16,6 +17,7 @@ import {</span>
+ } from '@ionic/angular';
+ import { addIcons } from 'ionicons';
+ import { cubeOutline, filterOutline, searchOutline } from 'ionicons/icons';
+<span style="background:#DAFBE1;color:#116329">+import { debounceTime, distinctUntilChanged, map } from 'rxjs';</span>
+ 
+ import { PackageCardComponent } from '../components/package-card/package-card.component';
+ import type { PriorityFilter, StatusChangeEvent } from '../models/package.model';
+<span style="color:#6E40C9">@@ -56,9 +58,28 @@ export class HomePage {</span>
+   readonly searchTerm = signal('');
+   readonly priorityFilter = signal&lt;PriorityFilter&gt;('ALL');
+ 
+<span style="background:#FFEBE9;color:#82071E">-  /** Lista visible = paquetes filtrados por prioridad y código de seguimiento. */</span>
+<span style="background:#DAFBE1;color:#116329">+  /**</span>
+<span style="background:#DAFBE1;color:#116329">+   * Tarea 5 — término de búsqueda "amortiguado".</span>
+<span style="background:#DAFBE1;color:#116329">+   * RxJS solo se usa donde aporta (tiempo): debounce + normalización + distinct.</span>
+<span style="background:#DAFBE1;color:#116329">+   * toSignal() se suscribe en el contexto de inyección y se desuscribe solo al</span>
+<span style="background:#DAFBE1;color:#116329">+   * destruirse el componente (DestroyRef) → sin fugas de memoria y sin subscribe() manual.</span>
+<span style="background:#DAFBE1;color:#116329">+   */</span>
+<span style="background:#DAFBE1;color:#116329">+  readonly debouncedTerm = toSignal(</span>
+<span style="background:#DAFBE1;color:#116329">+    toObservable(this.searchTerm).pipe(</span>
+<span style="background:#DAFBE1;color:#116329">+      debounceTime(250),</span>
+<span style="background:#DAFBE1;color:#116329">+      map((term) =&gt; term.trim().toUpperCase()),</span>
+<span style="background:#DAFBE1;color:#116329">+      distinctUntilChanged(),</span>
+<span style="background:#DAFBE1;color:#116329">+    ),</span>
+<span style="background:#DAFBE1;color:#116329">+    { initialValue: '' },</span>
+<span style="background:#DAFBE1;color:#116329">+  );</span>
+<span style="background:#DAFBE1;color:#116329">+</span>
+<span style="background:#DAFBE1;color:#116329">+  /**</span>
+<span style="background:#DAFBE1;color:#116329">+   * Lista visible = estado global ∩ prioridad ∩ búsqueda.</span>
+<span style="background:#DAFBE1;color:#116329">+   * Al ser computed() se recalcula también cuando cambia el estado de un paquete</span>
+<span style="background:#DAFBE1;color:#116329">+   * (Tarea 3), algo que la versión RxJS de la IA no hacía.</span>
+<span style="background:#DAFBE1;color:#116329">+   */</span>
+   readonly visiblePackages = computed(() =&gt; {
+<span style="background:#FFEBE9;color:#82071E">-    const term = this.searchTerm().trim().toUpperCase();</span>
+<span style="background:#DAFBE1;color:#116329">+    const term = this.debouncedTerm();</span>
+     const priority = this.priorityFilter();
+     return this.packageService
+       .packages()</pre></td></tr></table><h4 style="font-family:Calibri;font-size:11pt;font-weight:bold;font-style:normal;color:#1F2D3D;margin:9pt 0 3pt 0">Por qué es superior y seguro en memoria</h4><ul style="margin-top:0;margin-bottom:6pt"><li style="margin-bottom:2pt"><b>Sin suscripciones manuales:</b> toSignal() se suscribe en el contexto de inyección y se desuscribe con el DestroyRef del componente. No hay subscribe(), Subject sin completar ni ngOnDestroy que olvidar.</li><li style="margin-bottom:2pt"><b>Una sola fuente de verdad:</b> la lista visible es una función pura del estado; los cambios de la Tarea 3 se reflejan al instante (el bug de la IA desaparece).</li><li style="margin-bottom:2pt"><b>Tipado estricto de extremo a extremo:</b> sin any y reutilizando el modelo único.</li><li style="margin-bottom:2pt"><b>Menos trabajo:</b> computed() está memoizado y distinctUntilChanged() se aplica tras normalizar; con OnPush solo se repinta lo que depende de señales cambiadas.</li></ul><h3 style="font-family:Calibri;font-size:12pt;font-weight:bold;color:#000000;margin:12pt 0 4pt 0">Despliegue local con Docker y AWS emulado (LocalStack)</h3><p style="text-align:justify;margin:0 0 6pt 0">Un único <i>Dockerfile</i> con tres etapas: <b>build</b> (Node 24 y <i>ng build</i> de producción), <b>web</b> (nginx sirviendo <i>www/</i>
+con fallback SPA) y <b>s3-deploy</b> (AWS CLI que publica el build en un bucket S3). La misma compilación se despliega en el contenedor y en
+la nube emulada con <i>docker compose up -d --build</i> (servicios web, localstack y s3-deploy).</p><table style="border-collapse:collapse;width:100%;margin:6pt 0 10pt 0" width="100%">
+<tr><td style="background:#E8EDF3;border:1px solid #C9D1DC;padding:3pt 6pt"><p style="margin:0;font-family:Calibri;font-size:9pt;font-weight:bold;color:#1F2D3D">Dockerfile</p></td></tr>
+<tr><td style="background:#F7F9FB;border:1px solid #C9D1DC;padding:4pt 6pt"><pre style="margin:0;font-family:Consolas;font-size:8pt;line-height:1.25;white-space:pre-wrap"># syntax=docker/dockerfile:1
+# ---------------------------------------------------------------------------
+# LogiTrack Express — imagen multi-stage
+#   build      → compila Ionic/Angular en modo producción (www/)
+#   web        → sirve www/ con nginx (deploy local en contenedor)
+#   s3-deploy  → sube www/ a un bucket S3 emulado por LocalStack (AWS emulator)
+# ---------------------------------------------------------------------------
+
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npx ng build --configuration production
+
+# ---------------------------------------------------------------------------
+FROM nginx:1.27-alpine AS web
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/www /usr/share/nginx/html
+EXPOSE 80
+HEALTHCHECK --interval=10s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1/ &gt;/dev/null || exit 1
+
+# ---------------------------------------------------------------------------
+FROM amazon/aws-cli:2.27.0 AS s3-deploy
+ENV AWS_ACCESS_KEY_ID=test \
+    AWS_SECRET_ACCESS_KEY=test \
+    AWS_DEFAULT_REGION=eu-west-1 \
+    AWS_ENDPOINT_URL=http://localstack:4566 \
+    BUCKET=logitrack-web
+COPY --from=build /app/www /site
+COPY docker/deploy-s3.sh /usr/local/bin/deploy-s3.sh
+RUN chmod +x /usr/local/bin/deploy-s3.sh
+ENTRYPOINT ["/usr/local/bin/deploy-s3.sh"]</pre></td></tr></table><table style="border-collapse:collapse;width:100%;margin:4pt 0 10pt 0" width="100%"><tr><td style="border-left:4px solid #A3123A;background:#FBF1F3;padding:5pt 8pt"><p style="margin:0;font-size:10pt">La imagen localstack/localstack:latest exige ya un LOCALSTACK_AUTH_TOKEN (licencia). Se fijó la versión <b>4.4</b>, última community
+que arranca sin cuenta, para que el entorno sea reproducible. El puerto de nginx es el 8088 porque el 8080 estaba ocupado en el equipo.</p></td></tr></table><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-docker.png" width="560" height="207"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 17. Terminal: docker compose con los tres servicios, log del despliegue en S3 y respuesta HTTP de nginx.</p><table style="border-collapse:collapse;margin:6pt auto" align="center"><tr><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-docker-nginx.png" width="200" height="341"></td><td style="padding:0 6pt;vertical-align:top;text-align:center;border:none"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-localstack-s3.png" width="200" height="341"></td></tr><tr><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:200px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 18. Contenedor nginx — http://localhost:8088/home</p></td><td style="padding:2pt 6pt 8pt;vertical-align:top;text-align:center;border:none;width:200px"><p style="font-size:8.5pt;font-style:italic;color:#555555;margin:0">Figura 19. S3 en LocalStack — logitrack-web.s3-website.localhost.localstack.cloud:4566</p></td></tr></table><h3 style="font-family:Calibri;font-size:12pt;font-weight:bold;color:#000000;margin:12pt 0 4pt 0">Pipeline CI/CD (GitHub Actions)</h3><ol style="margin-top:0;margin-bottom:6pt"><li style="margin-bottom:2pt"><b>Lint · Tests · Build</b>: npm ci, ESLint, typecheck, Prettier, Vitest y build de producción (artefacto www).</li><li style="margin-bottom:2pt"><b>Docker + LocalStack (S3)</b>: LocalStack como service container; construye las imágenes web y s3-deploy, despliega en S3 y hace smoke tests con curl al contenedor y al website de S3.</li><li style="margin-bottom:2pt"><b>Deploy Vercel</b>: en main, despliegue de producción con la CLI si existen los secrets; si no, lo hace la integración Git de Vercel (activa en este proyecto).</li></ol><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/cicd-github-actions.png" width="560" height="359"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 20. Ejecución del pipeline en GitHub Actions: los tres jobs en verde.</p><h3 style="font-family:Calibri;font-size:12pt;font-weight:bold;color:#000000;margin:12pt 0 4pt 0">Despliegue en Vercel</h3><p style="text-align:justify;margin:0 0 6pt 0">El proyecto se enlazó con la CLI de Vercel (<i>vercel link</i>), se desplegó a producción (<i>vercel --prod</i>) y se conectó con el
+repositorio de GitHub (<i>vercel git connect</i>): cada push a main genera un despliegue automático. <i>vercel.json</i> fija el comando de
+build, el directorio de salida y la reescritura de rutas de la SPA.</p><p style="text-align:center;margin:8pt 0 0 0"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-vercel.png" width="220" height="375"></p><p class="cap" style="text-align:center;font-size:9pt;font-style:italic;color:#555555;margin:2pt 0 10pt 0">Figura 21. Producción en Vercel — https://logitrack-di-actividad2.vercel.app</p></body></html>
