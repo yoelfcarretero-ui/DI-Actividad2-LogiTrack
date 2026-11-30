@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 14px;
+  border-left: 6px solid var(--ion-color-medium);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &.status-in_transit {
+    border-left-color: var(--ion-color-warning);
+  }
+  &.status-inspected {
+    border-left-color: var(--ion-color-success);
+  }
+  &.status-rejected {
+    border-left-color: var(--ion-color-danger);
+    background: rgba(var(--ion-color-danger-rgb), 0.06);
+  }
+}
+
+.info {
+  flex: 1;
+  margin: 0;
+}
+
+.tracking {
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.badges {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.priority {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #f4f5f8;
+  color: #b8bcc6;
+}
+
+.actions {
+  display: flex;
+}
+
+ion-button {
+  --padding-start: 4px;
+  --padding-end: 4px;
+  font-size: 18px;
+}

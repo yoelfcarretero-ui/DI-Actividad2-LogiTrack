@@ -1,0 +1,7 @@
+{
+  "name": "logitrack",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

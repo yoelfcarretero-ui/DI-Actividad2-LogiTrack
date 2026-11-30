@@ -1,0 +1,73 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>
+      <span class="brand"><ion-icon name="cube-outline" aria-hidden="true"></ion-icon> LogiTrack · Recepción</span>
+    </ion-title>
+    <ion-select
+      slot="end"
+      class="priority-select"
+      interface="popover"
+      aria-label="Filtrar por prioridad"
+      [value]="priorityFilter()"
+      (ionChange)="onPriorityChange($event.detail.value)"
+    >
+      <ion-select-option value="ALL">Todas</ion-select-option>
+      <ion-select-option value="CRITICAL">Crítica</ion-select-option>
+      <ion-select-option value="STANDARD">Estándar</ion-select-option>
+      <ion-select-option value="LOW">Baja</ion-select-option>
+    </ion-select>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Buscar LTK-XXXX-ES"
+      inputmode="search"
+      [value]="searchTerm()"
+      (ionInput)="onSearch($event.detail.value)"
+    ></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <section class="summary" aria-label="Resumen de la cinta">
+    <span>Total <strong>{{ stats().total }}</strong></span>
+    <span>En tránsito <strong>{{ stats().inTransit }}</strong></span>
+    <span>Inspeccionados <strong>{{ stats().inspected }}</strong></span>
+    <span>Rechazados <strong>{{ stats().rejected }}</strong></span>
+  </section>
+
+  <ion-list lines="full">
+    @for (pkg of visiblePackages(); track pkg.id) {
+      <ion-item-sliding #sliding>
+        <ion-item [class.is-critical]="pkg.priority === 'CRITICAL'">
+          <app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"></app-package-card>
+        </ion-item>
+
+        <ion-item-options side="end">
+          <ion-item-option
+            color="success"
+            [disabled]="pkg.status === 'INSPECTED'"
+            (click)="onStatusChange({ id: pkg.id, newStatus: 'INSPECTED' }, sliding)"
+          >
+            Inspeccionar
+          </ion-item-option>
+          <ion-item-option
+            color="danger"
+            [disabled]="pkg.status === 'REJECTED'"
+            (click)="onStatusChange({ id: pkg.id, newStatus: 'REJECTED' }, sliding)"
+          >
+            Rechazar
+          </ion-item-option>
+        </ion-item-options>
+      </ion-item-sliding>
+    } @empty {
+      <div class="empty-state" role="status">
+        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+        @if (searchTerm()) {
+          <p>No hay paquetes que coincidan con «{{ searchTerm() }}».</p>
+        } @else {
+          <p>No hay paquetes con la prioridad seleccionada.</p>
+        }
+      </div>
+    }
+  </ion-list>
+</ion-content>

@@ -1,0 +1,32 @@
+<div class="card" [class]="'card status-' + pkg().status.toLowerCase()">
+  <ion-label class="info">
+    <h2 class="tracking">{{ pkg().trackingCode }}</h2>
+    <p class="hub">{{ pkg().destinationHub }}</p>
+    <p class="meta">
+      {{ pkg().weightKg | number: '1.1-1' }} kg · {{ pkg().timestamp | date: 'HH:mm' }}
+    </p>
+    <div class="badges">
+      <ion-badge [color]="status().color">{{ status().label }}</ion-badge>
+      <span class="priority priority-{{ pkg().priority.toLowerCase() }}">{{ priority().label }}</span>
+    </div>
+  </ion-label>
+
+  <div class="actions">
+    <ion-button
+      fill="clear"
+      color="success"
+      [disabled]="isInspected()"
+      (click)="markAs('INSPECTED')"
+    >
+      <ion-icon slot="icon-only" name="checkmark-circle-outline"></ion-icon>
+    </ion-button>
+    <ion-button
+      fill="clear"
+      color="danger"
+      [disabled]="isRejected()"
+      (click)="markAs('REJECTED')"
+    >
+      <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
+    </ion-button>
+  </div>
+</div>
