@@ -5,9 +5,10 @@
   font-weight: 700;
 }
 
+/* Texto blanco sobre primario #1e40af → 8.7:1 (WCAG 1.4.3) */
 .priority-select {
-  --placeholder-color: #fff;
-  color: #fff;
+  --placeholder-color: var(--ion-color-primary-contrast);
+  color: var(--ion-color-primary-contrast);
   min-width: 120px;
   margin-right: 8px;
 }

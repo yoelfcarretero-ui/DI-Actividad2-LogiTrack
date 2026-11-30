@@ -36,24 +36,56 @@
 
 .badges {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 8px;
+
+  > * {
+    white-space: nowrap;
+  }
   margin-top: 6px;
 }
 
+/* Chips de prioridad con contraste AA (WCAG 1.4.3) */
 .priority {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   padding: 3px 8px;
   border-radius: 4px;
-  background: #f4f5f8;
-  color: #b8bcc6;
+
+  &.priority-critical {
+    background: #b91c1c; /* #fff → 6.5:1 */
+    color: #ffffff;
+  }
+  &.priority-standard {
+    background: #1e40af; /* #fff → 8.7:1 */
+    color: #ffffff;
+  }
+  &.priority-low {
+    background: #e2e8f0; /* #1e293b → 12.0:1 */
+    color: #1e293b;
+  }
 }
 
 .actions {
   display: flex;
+  gap: 4px;
 }
 
+/* Objetivos táctiles de 48×48 px para uso con guantes (WCAG 2.5.5 / Material) */
 ion-button {
-  --padding-start: 4px;
-  --padding-end: 4px;
-  font-size: 18px;
+  --padding-start: 0;
+  --padding-end: 0;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0;
+  font-size: 20px;
+}
+
+/* Foco de teclado visible (WCAG 2.4.7) */
+ion-button.ion-focused,
+ion-button:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 2px;
+  border-radius: 50%;
 }

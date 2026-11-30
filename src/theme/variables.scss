@@ -1,2 +1,17 @@
-// For information on how to create your own theme, please refer to:
+// Tema corporativo LogiTrack Express — modo oscuro forzado para naves de baja luminosidad.
+// Todos los pares color/contraste cumplen WCAG 2.1 AA (≥ 4.5:1 en texto normal).
 // https://ionicframework.com/docs/theming/
+
+:root {
+  /* Primario corporativo: azul marino. #fff sobre #1e40af → 8.7:1 */
+  --ion-color-primary: #1e40af;
+  --ion-color-primary-rgb: 30, 64, 175;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1a389a;
+  --ion-color-primary-tint: #3553b7;
+
+  /* Texto secundario más claro que el gris por defecto: #b6bac3 sobre #121212 → 9.6:1 */
+  --ion-text-color-step-400: #b6bac3;
+  --ion-text-color-step-300: #c8ccd3;
+}

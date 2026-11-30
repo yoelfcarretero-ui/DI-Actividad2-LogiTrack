@@ -7,26 +7,28 @@
     </p>
     <div class="badges">
       <ion-badge [color]="status().color">{{ status().label }}</ion-badge>
-      <span class="priority priority-{{ pkg().priority.toLowerCase() }}">{{ priority().label }}</span>
+      <span class="priority priority-{{ pkg().priority.toLowerCase() }}">Prioridad {{ priority().label }}</span>
     </div>
   </ion-label>
 
-  <div class="actions">
+  <div class="actions" role="group" [attr.aria-label]="'Acciones para ' + pkg().trackingCode">
     <ion-button
       fill="clear"
       color="success"
       [disabled]="isInspected()"
+      [attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como inspeccionado'"
       (click)="markAs('INSPECTED')"
     >
-      <ion-icon slot="icon-only" name="checkmark-circle-outline"></ion-icon>
+      <ion-icon slot="icon-only" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
     </ion-button>
     <ion-button
       fill="clear"
       color="danger"
       [disabled]="isRejected()"
+      [attr.aria-label]="'Marcar ' + pkg().trackingCode + ' como rechazado'"
       (click)="markAs('REJECTED')"
     >
-      <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
+      <ion-icon slot="icon-only" name="close-circle-outline" aria-hidden="true"></ion-icon>
     </ion-button>
   </div>
 </div>
