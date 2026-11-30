@@ -247,8 +247,12 @@ se declara <code>as const satisfies readonly WarehousePackage[]</code>, lo que v
 <code>ion-list</code> con <code>ion-item-sliding</code> por paquete (deslizar para Inspeccionar/Rechazar).</p>
 <ul>
   <li><b>Control de flujo moderno:</b> <code>@for (…; track pkg.id)</code> con <code>@empty</code> y un <code>@if/@else</code> anidado que diferencia «sin resultados de búsqueda» de «sin paquetes de esa prioridad».</li>
-  <li><b>Interpolación:</b> resumen <code>{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes</code>, término buscado, código de seguimiento y la clase del punto de estado (<code>class="dot dot-{{ pkg().status.toLowerCase() }}"</code>).</li>
-  <li><b>Property binding:</b> <code>[value]</code>, <code>[disabled]</code>, <code>[class.is-critical]</code> (resalta en rojo la prioridad crítica) y <code>[attr.aria-label]</code> con el código de cada paquete.</li>
+  <li><b>Interpolación:</b> resumen <code>{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes</code>, término buscado, código de seguimiento y etiquetas de estado/prioridad.</li>
+  <li><b>Property binding que varía el estilo según el estado:</b> <code>[class.is-inspected]</code> (añade ✓ al código), <code>[class.is-rejected]</code> (código tachado),
+      <code>[style.background-color]="statusColor()"</code> (color del punto de estado), <code>[class.is-critical]</code> (prioridad crítica en rojo),
+      <code>[disabled]</code> de los botones y <code>[attr.aria-label]</code> con el código de cada paquete.</li>
+  <li><b>Enlace bidireccional:</b> <code>[(ngModel)]="searchTerm"</code> en el <code>ion-searchbar</code> y <code>[(ngModel)]="priorityFilter"</code> en el <code>ion-select</code>,
+      enlazados directamente a <i>signals</i> escribibles (Angular 17.2+). La vista actualiza el estado y el estado actualiza la vista, sin manejadores manuales.</li>
   <li><b>Event binding:</b> <code>(ionInput)</code>, <code>(ionChange)</code>, <code>(click)</code> y <code>(statusChange)</code> del componente hijo.</li>
 </ul>
 <div class="code"><div class="code-title">src/app/home/home.page.html</div><pre>&lt;ion-header&gt;
@@ -259,8 +263,7 @@ se declara <code>as const satisfies readonly WarehousePackage[]</code>, lo que v
       <span class="k">class</span>="priority-select"
       <span class="k">interface</span>="popover"
       aria-label="Filtrar por prioridad"
-      [value]="priorityFilter()"
-      (ionChange)="onPriorityChange($event.detail.value)"
+      [(ngModel)]="priorityFilter"
     &gt;
       &lt;ion-select-option value="ALL"&gt;Todas&lt;/ion-select-option&gt;
       &lt;ion-select-option value="CRITICAL"&gt;Crítica&lt;/ion-select-option&gt;
@@ -269,12 +272,7 @@ se declara <code>as const satisfies readonly WarehousePackage[]</code>, lo que v
     &lt;/ion-select&gt;
   &lt;/ion-toolbar&gt;
   &lt;ion-toolbar&gt;
-    &lt;ion-searchbar
-      placeholder="Buscar LTK-XXXX-ES"
-      inputmode="search"
-      [value]="searchTerm()"
-      (ionInput)="onSearch($event.detail.value)"
-    &gt;&lt;/ion-searchbar&gt;
+    &lt;ion-searchbar placeholder="Buscar LTK-XXXX-ES" inputmode="search" [(ngModel)]="searchTerm"&gt;&lt;/ion-searchbar&gt;
   &lt;/ion-toolbar&gt;
 &lt;/ion-header&gt;
 
@@ -321,9 +319,9 @@ se declara <code>as const satisfies readonly WarehousePackage[]</code>, lo que v
 <div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-lista-movil.png"/><figcaption>Figura 4. Interfaz minimalista: cada fila muestra código, destino y estado (punto de color + texto); la prioridad crítica se resalta en rojo.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-item-sliding.png"/><figcaption>Figura 5. <code>ion-item-sliding</code> abierto con las opciones Inspeccionar / Rechazar.</figcaption></figure></div>
 <div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-busqueda.png"/><figcaption>Figura 6. Búsqueda en tiempo real por trackingCode («LTK-6»).</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-estado-vacio.png"/><figcaption>Figura 7. Estado vacío renderizado por el bloque <code>@empty</code>.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t2-filtro-critica.png"/><figcaption>Figura 8. Filtro de prioridad «Crítica» desde el <code>ion-select</code> de la toolbar.</figcaption></figure></div>
 <h2>3.2 Consola del navegador sin advertencias de renderizado</h2>
-<p>Captura de Google Chrome con DevTools abiertas, la barra de emulación de dispositivo activa y el panel <b>Console</b>: solo aparece el mensaje
+<p>Captura de Google Chrome con DevTools abiertas y emulación de <b>iPhone 12 Pro</b> (390×844, agente de usuario iOS: Ionic aplica el estilo iOS) desde la barra de dispositivos; panel <b>Console</b>: solo aparece el mensaje
 informativo «Angular is running in development mode», con el indicador <b>«No issues»</b> y <b>ningún warning ni error</b>.</p>
-<figure style="width:100%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/devtools-consola.png"/><figcaption>Figura 9. Chrome + DevTools: emulación móvil y consola sin advertencias (http://localhost:8100/home).</figcaption></figure>
+<figure style="width:100%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/devtools-consola.png"/><figcaption>Figura 9. Chrome + DevTools: emulación iPhone 12 Pro (390×844) y consola sin advertencias («No issues»). La app muestra los estilos por estado: ✓ en inspeccionados y código tachado en rechazados.</figcaption></figure>
 <figure style="width:100%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/devtools-inspector.png"/><figcaption>Figura 10. Chrome + DevTools: inspector (Elements) con el árbol DOM de la app (<code>&lt;html lang="es"&gt;</code>, <code>app-root</code>) y los estilos aplicados.</figcaption></figure>
 <p>Además, se registraron todos los mensajes de consola durante la navegación automatizada de las capturas anteriores (carga, búsqueda, filtros y
 acciones). Solo aparecen los mensajes informativos de Vite/Angular; la compilación de producción y el lint (<code>--max-warnings 0</code>) tampoco
@@ -350,7 +348,7 @@ si el paquete ya está en ese estado (además <code>markAs()</code> evita emisio
 <span class="k">import</span> { addIcons } <span class="k">from</span> <span class="s">'ionicons'</span>;
 <span class="k">import</span> { checkmarkCircleOutline, closeCircleOutline } <span class="k">from</span> <span class="s">'ionicons/icons'</span>;
 
-<span class="k">import</span> { PRIORITY_META, STATUS_META } <span class="k">from</span> <span class="s">'../../models/package-ui'</span>;
+<span class="k">import</span> { PRIORITY_META, STATUS_DOT_COLOR, STATUS_META } <span class="k">from</span> <span class="s">'../../models/package-ui'</span>;
 <span class="k">import</span> <span class="k">type</span> { PackageStatus, StatusChangeEvent, WarehousePackage } <span class="k">from</span> <span class="s">'../../models/package.model'</span>;
 
 <span class="c">/**
@@ -376,6 +374,8 @@ si el paquete ya está en ese estado (además <code>markAs()</code> evita emisio
   <span class="k">readonly</span> priority = computed(() =&gt; PRIORITY_META[this.pkg().priority]);
   <span class="k">readonly</span> isInspected = computed(() =&gt; this.pkg().status === <span class="s">'INSPECTED'</span>);
   <span class="k">readonly</span> isRejected = computed(() =&gt; this.pkg().status === <span class="s">'REJECTED'</span>);
+  <span class="c">/** Color del indicador de estado, enlazado con [style.background-color]. */</span>
+  <span class="k">readonly</span> statusColor = computed(() =&gt; STATUS_DOT_COLOR[this.pkg().status]);
 
   constructor() {
     addIcons({ checkmarkCircleOutline, closeCircleOutline });
@@ -388,12 +388,12 @@ si el paquete ya está en ese estado (además <code>markAs()</code> evita emisio
     this.statusChange.emit({ id: this.pkg().id, newStatus });
   }
 }</pre></div>
-<div class="code"><div class="code-title">package-card.component.html</div><pre>&lt;div <span class="k">class</span>="row"&gt;
+<div class="code"><div class="code-title">package-card.component.html</div><pre>&lt;div <span class="k">class</span>="row" [<span class="k">class</span>.is-rejected]="isRejected()" [<span class="k">class</span>.is-inspected]="isInspected()"&gt;
   &lt;ion-label <span class="k">class</span>="info"&gt;
     &lt;h2 <span class="k">class</span>="tracking"&gt;{{ pkg().trackingCode }}&lt;/h2&gt;
     &lt;p <span class="k">class</span>="hub"&gt;{{ pkg().destinationHub }}&lt;/p&gt;
     &lt;p <span class="k">class</span>="meta"&gt;
-      &lt;span <span class="k">class</span>="dot dot-{{ pkg().status.toLowerCase() }}" aria-hidden="<span class="k">true</span>"&gt;&lt;/span&gt;
+      &lt;span <span class="k">class</span>="dot" [style.background-color]="statusColor()" aria-hidden="<span class="k">true</span>"&gt;&lt;/span&gt;
       &lt;span <span class="k">class</span>="status"&gt;{{ status().label }}&lt;/span&gt;
       &lt;span <span class="k">class</span>="sep" aria-hidden="<span class="k">true</span>"&gt;·&lt;/span&gt;
       &lt;span <span class="k">class</span>="priority" [<span class="k">class</span>.is-critical]="pkg().priority === <span class="s">'CRITICAL'</span>"&gt;Prioridad {{ priority().label }}&lt;/span&gt;
@@ -421,7 +421,24 @@ si el paquete ya está en ese estado (además <code>markAs()</code> evita emisio
     &lt;/ion-button&gt;
   &lt;/div&gt;
 &lt;/div&gt;</pre></div>
-<h2>4.1 Integración en el componente padre</h2>
+<h2>4.1 Generación con Ionic CLI</h2>
+<p>El componente se generó con la CLI de Ionic, que delega en Angular CLI y crea un componente <b>standalone</b> (sin <code>NgModule</code>, con su propio
+array <code>imports</code>). Sobre ese esqueleto se implementó la versión final mostrada arriba.</p>
+<figure style="width:92%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-ionic-generate.png"/><figcaption>Figura 12. Terminal: <code>ionic generate component components/package-card</code>.</figcaption></figure>
+<div class="code "><div class="code-title">package-card.component.ts — esqueleto standalone generado por la CLI</div><pre>import { Component, OnInit } from '@angular/core';
+
+@Component({
+  selector: 'app-package-card',
+  templateUrl: './package-card.component.html',
+  styleUrls: ['./package-card.component.scss'],
+  imports: [],
+})
+export class PackageCardComponent implements OnInit {
+  constructor() {}
+
+  ngOnInit() {}
+}</pre></div>
+<h2>4.2 Integración en el componente padre</h2>
 <p>Dentro del <code>@for</code>, el padre pasa el paquete por property binding y escucha el evento. El manejador delega en el servicio, que
 produce un array nuevo; como <code>visiblePackages</code> es un <code>computed()</code> que depende de él, la lista y el resumen se
 recalculan solos y el componente hijo (OnPush) se repinta porque recibe una referencia nueva.</p>
@@ -433,9 +450,9 @@ recalculan solos y el componente hijo (OnPush) se repinta porque recibe una refe
     void sliding?.close();
   }
 }</pre></div>
-<h2>4.2 Antes y después de pulsar una acción</h2>
-<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-antes.png"/><figcaption>Figura 12. Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Resumen: 4 pendientes.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-inspeccionado.png"/><figcaption>Figura 13. Tras ✓ en LTK-1042-ES: pasa a «Inspeccionado» (punto verde), botón ✓ deshabilitado, 3 pendientes.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-rechazado.png"/><figcaption>Figura 14. Tras ✗ en LTK-3901-ES: «Rechazado» (punto rojo), botón ✗ deshabilitado, 2 pendientes.</figcaption></figure></div>
-<p>El cambio es inmediato y sin recargar: el texto y el punto de estado, el estado de los botones y el resumen de pendientes
+<h2>4.3 Antes y después de pulsar una acción</h2>
+<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-antes.png"/><figcaption>Figura 13. Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Resumen: 4 pendientes.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-inspeccionado.png"/><figcaption>Figura 14. Tras ✓ en LTK-1042-ES: «Inspeccionado», punto verde, ✓ junto al código, botón ✓ deshabilitado, 3 pendientes.</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t3-despues-rechazado.png"/><figcaption>Figura 15. Tras ✗ en LTK-3901-ES: «Rechazado», punto rojo, código tachado, botón ✗ deshabilitado, 2 pendientes.</figcaption></figure></div>
+<p>El cambio es inmediato y sin recargar: el texto, el punto de estado, el ✓ o el tachado del código, el estado de los botones y el resumen de pendientes
 se actualizan reactivamente a partir de una única fuente de verdad. Este comportamiento está cubierto por tests unitarios:</p>
 <div class="code"><div class="code-title">package-card.component.spec.ts (extracto)</div><pre>  it(<span class="s">'emite statusChange con el id y el nuevo estado'</span>, () =&gt; {
     <span class="k">const</span> fixture = setup();
@@ -465,7 +482,7 @@ se actualizan reactivamente a partir de una única fuente de verdad. Este compor
     expect(labels).toEqual([<span class="s">'Marcar LTK-0001-ES como inspeccionado'</span>, <span class="s">'Marcar LTK-0001-ES como rechazado'</span>]);
   });
 });</pre></div>
-<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-test.png"/><figcaption>Figura 15. Terminal: tests unitarios con Vitest — 4 ficheros, 7 tests superados.</figcaption></figure>
+<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-test.png"/><figcaption>Figura 16. Terminal: tests unitarios con Vitest — 4 ficheros, 8 tests superados.</figcaption></figure>
 
 <!-- ============================ 5 ============================ -->
 <h1>5. Tarea 4 — Auditoría y adaptación de accesibilidad (WCAG 2.1 AA)</h1>
@@ -473,7 +490,7 @@ se actualizan reactivamente a partir de una única fuente de verdad. Este compor
 <p>Se ejecutó Lighthouse 13.6 (CLI, categoría <i>Accessibility</i>, emulación móvil) sobre <code>http://localhost:8100/home</code> con la primera
 versión de la interfaz. Resultado: <b>84/100</b> con tres auditorías fallidas.</p>
 <div class="kpi"><div><b style="color:#c33">84</b><span>Accesibilidad inicial</span></div><div><b>3</b><span>auditorías fallidas</span></div><div><b style="color:#1a7f37">100</b><span>Accesibilidad final</span></div></div>
-<figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-inicial.png"/><figcaption>Figura 16. Lighthouse inicial: 84/100 — button-name, meta-viewport y color-contrast.</figcaption></figure>
+<figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-inicial.png"/><figcaption>Figura 17. Lighthouse inicial: 84/100 — button-name, meta-viewport y color-contrast.</figcaption></figure>
 <h2>5.2 Tabla comparativa de incumplimientos y soluciones</h2>
 <table class="t">
   <tr><th style="width:24%">Problema detectado</th><th style="width:18%">Criterio WCAG 2.1</th><th style="width:15%">Evidencia</th><th>Solución implementada</th></tr>
@@ -568,6 +585,16 @@ versión de la interfaz. Resultado: <b>84/100</b> con tres auditorías fallidas.
   margin: 0;
 }
 
+<span class="c">/* Estilos condicionales por estado (property binding [<span class="k">class</span>.is-*]) */</span>
+.row.is-rejected .tracking {
+  text-decoration: line-through;
+  text-decoration-color: #b91c1c;
+}
+.row.is-inspected .tracking::after {
+  content: <span class="s">' ✓'</span> / <span class="s">''</span>; <span class="c">/* texto alternativo vacío: decorativo para lectores de pantalla */</span>
+  color: #15803d;
+}
+
 .tracking {
   font-family: <span class="s">'Roboto Mono'</span>, ui-monospace, monospace;
   font-weight: 700;
@@ -602,16 +629,6 @@ versión de la interfaz. Resultado: <b>84/100</b> con tres auditorías fallidas.
   border-radius: 50%;
   margin-right: 6px;
   flex: none;
-
-  &amp;.dot-in_transit {
-    background: #d97706;
-  }
-  &amp;.dot-inspected {
-    background: #15803d;
-  }
-  &amp;.dot-rejected {
-    background: #b91c1c;
-  }
 }
 
 .sep {
@@ -677,7 +694,7 @@ ion-button:focus-visible {
   --ion-toolbar-background: #ffffff;
 }</pre></div>
 <h2>5.4 Auditoría final</h2>
-<figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-final.png"/><figcaption>Figura 17. Lighthouse final: Accesibilidad 100/100.</figcaption></figure>
+<figure style="width:78%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/t4-lighthouse-final.png"/><figcaption>Figura 18. Lighthouse final: Accesibilidad 100/100.</figcaption></figure>
 <h2>5.5 Rediseño minimalista manteniendo AA</h2>
 <p>Tras la auditoría se simplificó la interfaz para reducir ruido visual al operario: tema claro, toolbar sin color, una sola línea de resumen y filas
 sin bordes ni chips. El estado se indica con un punto de color <b>acompañado siempre de texto</b> (1.4.1) y la prioridad crítica en rojo. Se recalcularon
@@ -1020,8 +1037,8 @@ echo "▶ Objetos subidos: $(aws s3 ls "s3:<span class="c">//${BUCKET}" --recurs
 echo "✔ Web publicada en: http:<span class="c">//${BUCKET}.s3-website.localhost.localstack.cloud:4566/"</span></pre></div>
 <div class="note">La imagen <code>localstack/localstack:latest</code> exige ya un <code>LOCALSTACK_AUTH_TOKEN</code> (licencia). Se fijó la versión <b>4.4</b>,
 última community que arranca sin cuenta, para que el entorno sea reproducible por cualquiera. El puerto de nginx es el 8088 porque el 8080 estaba ocupado en el equipo.</div>
-<figure style="width:92%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-docker.png"/><figcaption>Figura 18. Terminal: <code>docker compose</code> con los tres servicios, log del despliegue en S3 y respuesta HTTP de nginx.</figcaption></figure>
-<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-docker-nginx.png"/><figcaption>Figura 19. App servida por el contenedor nginx — http://localhost:8088/home</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-localstack-s3.png"/><figcaption>Figura 20. App servida desde S3 (LocalStack) — logitrack-web.s3-website.localhost.localstack.cloud:4566</figcaption></figure></div>
+<figure style="width:92%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-docker.png"/><figcaption>Figura 19. Terminal: <code>docker compose</code> con los tres servicios, log del despliegue en S3 y respuesta HTTP de nginx.</figcaption></figure>
+<div class="row"><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-docker-nginx.png"/><figcaption>Figura 20. App servida por el contenedor nginx — http://localhost:8088/home</figcaption></figure><figure><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-localstack-s3.png"/><figcaption>Figura 21. App servida desde S3 (LocalStack) — logitrack-web.s3-website.localhost.localstack.cloud:4566</figcaption></figure></div>
 <h2>7.2 Pipeline CI/CD (GitHub Actions)</h2>
 <ol>
   <li><b>Lint · Tests · Build</b>: <code>npm ci</code>, ESLint + typecheck + Prettier, Vitest y build de producción (artefacto <code>www</code>).</li>
@@ -1128,8 +1145,8 @@ jobs:
       - name: Aviso
         <span class="k">if</span>: steps.check.outputs.enabled != <span class="s">'<span class="k">true</span>'</span>
         run: echo "::notice::Sin VERCEL_TOKEN — el despliegue lo realiza la integración Git de Vercel."</pre></div>
-<figure style="width:95%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/cicd-github-actions.png"/><figcaption>Figura 21. Ejecución del pipeline en GitHub Actions: los tres jobs en verde.</figcaption></figure>
-<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-gh-run.png"/><figcaption>Figura 22. Terminal: <code>gh run view</code> con el resultado del pipeline.</figcaption></figure>
+<figure style="width:95%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/cicd-github-actions.png"/><figcaption>Figura 22. Ejecución del pipeline en GitHub Actions: los tres jobs en verde.</figcaption></figure>
+<figure style="width:85%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/term-gh-run.png"/><figcaption>Figura 23. Terminal: <code>gh run view</code> con el resultado del pipeline.</figcaption></figure>
 
 <!-- ============================ 8 ============================ -->
 <h1>8. Despliegue en Vercel</h1>
@@ -1144,7 +1161,7 @@ de GitHub (<code>vercel git connect</code>), de forma que cada <i>push</i> a <co
   "outputDirectory": "www",
   "rewrites": [{ "source": "/((?!.*\\.).*)", "destination": "/index.html" }]
 }</pre></div>
-<div class="row"><figure style="width:45%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-vercel.png"/><figcaption>Figura 23. Producción en Vercel — https://logitrack-di-actividad2.vercel.app</figcaption></figure></div>
+<div class="row"><figure style="width:45%"><img src="file:///C:/Users/Yoel/Desktop/DI-Actividad2-LogiTrack/docs/capturas/deploy-vercel.png"/><figcaption>Figura 24. Producción en Vercel — https://logitrack-di-actividad2.vercel.app</figcaption></figure></div>
 
 <!-- ============================ 9 ============================ -->
 <h1>9. Conclusiones</h1>

@@ -199,8 +199,12 @@ ${img('t1-ionic-serve-escritorio', 'Aplicación ejecutándose en local en el nav
 <code>ion-list</code> con <code>ion-item-sliding</code> por paquete (deslizar para Inspeccionar/Rechazar).</p>
 <ul>
   <li><b>Control de flujo moderno:</b> <code>@for (…; track pkg.id)</code> con <code>@empty</code> y un <code>@if/@else</code> anidado que diferencia «sin resultados de búsqueda» de «sin paquetes de esa prioridad».</li>
-  <li><b>Interpolación:</b> resumen <code>{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes</code>, término buscado, código de seguimiento y la clase del punto de estado (<code>class="dot dot-{{ pkg().status.toLowerCase() }}"</code>).</li>
-  <li><b>Property binding:</b> <code>[value]</code>, <code>[disabled]</code>, <code>[class.is-critical]</code> (resalta en rojo la prioridad crítica) y <code>[attr.aria-label]</code> con el código de cada paquete.</li>
+  <li><b>Interpolación:</b> resumen <code>{{ stats().total }} paquetes · {{ stats().inTransit }} pendientes</code>, término buscado, código de seguimiento y etiquetas de estado/prioridad.</li>
+  <li><b>Property binding que varía el estilo según el estado:</b> <code>[class.is-inspected]</code> (añade ✓ al código), <code>[class.is-rejected]</code> (código tachado),
+      <code>[style.background-color]="statusColor()"</code> (color del punto de estado), <code>[class.is-critical]</code> (prioridad crítica en rojo),
+      <code>[disabled]</code> de los botones y <code>[attr.aria-label]</code> con el código de cada paquete.</li>
+  <li><b>Enlace bidireccional:</b> <code>[(ngModel)]="searchTerm"</code> en el <code>ion-searchbar</code> y <code>[(ngModel)]="priorityFilter"</code> en el <code>ion-select</code>,
+      enlazados directamente a <i>signals</i> escribibles (Angular 17.2+). La vista actualiza el estado y el estado actualiza la vista, sin manejadores manuales.</li>
   <li><b>Event binding:</b> <code>(ionInput)</code>, <code>(ionChange)</code>, <code>(click)</code> y <code>(statusChange)</code> del componente hijo.</li>
 </ul>
 ${code('src/app/home/home.page.html', 'src/app/home/home.page.html')}
@@ -215,9 +219,9 @@ ${imgs([
   ['t2-filtro-critica', 'Filtro de prioridad «Crítica» desde el <code>ion-select</code> de la toolbar.'],
 ])}
 <h2>3.2 Consola del navegador sin advertencias de renderizado</h2>
-<p>Captura de Google Chrome con DevTools abiertas, la barra de emulación de dispositivo activa y el panel <b>Console</b>: solo aparece el mensaje
+<p>Captura de Google Chrome con DevTools abiertas y emulación de <b>iPhone 12 Pro</b> (390×844, agente de usuario iOS: Ionic aplica el estilo iOS) desde la barra de dispositivos; panel <b>Console</b>: solo aparece el mensaje
 informativo «Angular is running in development mode», con el indicador <b>«No issues»</b> y <b>ningún warning ni error</b>.</p>
-${img('devtools-consola', 'Chrome + DevTools: emulación móvil y consola sin advertencias (http://localhost:8100/home).')}
+${img('devtools-consola', 'Chrome + DevTools: emulación iPhone 12 Pro (390×844) y consola sin advertencias («No issues»). La app muestra los estilos por estado: ✓ en inspeccionados y código tachado en rechazados.')}
 ${img('devtools-inspector', 'Chrome + DevTools: inspector (Elements) con el árbol DOM de la app (<code>&lt;html lang="es"&gt;</code>, <code>app-root</code>) y los estilos aplicados.')}
 <p>Además, se registraron todos los mensajes de consola durante la navegación automatizada de las capturas anteriores (carga, búsqueda, filtros y
 acciones). Solo aparecen los mensajes informativos de Vite/Angular; la compilación de producción y el lint (<code>--max-warnings 0</code>) tampoco
@@ -236,7 +240,12 @@ Los dos <code>ion-button</code> usan los iconos <code>checkmark-circle-outline</
 si el paquete ya está en ese estado (además <code>markAs()</code> evita emisiones redundantes).</p>
 ${code('src/app/components/package-card/package-card.component.ts', 'package-card.component.ts')}
 ${code('src/app/components/package-card/package-card.component.html', 'package-card.component.html')}
-<h2>4.1 Integración en el componente padre</h2>
+<h2>4.1 Generación con Ionic CLI</h2>
+<p>El componente se generó con la CLI de Ionic, que delega en Angular CLI y crea un componente <b>standalone</b> (sin <code>NgModule</code>, con su propio
+array <code>imports</code>). Sobre ese esqueleto se implementó la versión final mostrada arriba.</p>
+${img('term-ionic-generate', 'Terminal: <code>ionic generate component components/package-card</code>.', 92)}
+${raw(read('docs/evidencias/package-card.generado.ts.txt'), 'package-card.component.ts — esqueleto standalone generado por la CLI')}
+<h2>4.2 Integración en el componente padre</h2>
 <p>Dentro del <code>@for</code>, el padre pasa el paquete por property binding y escucha el evento. El manejador delega en el servicio, que
 produce un array nuevo; como <code>visiblePackages</code> es un <code>computed()</code> que depende de él, la lista y el resumen se
 recalculan solos y el componente hijo (OnPush) se repinta porque recibe una referencia nueva.</p>
@@ -244,16 +253,16 @@ ${raw(`<ion-item>
   <app-package-card [pkg]="pkg" (statusChange)="onStatusChange($event, sliding)"></app-package-card>
 </ion-item>`, 'home.page.html — uso del componente')}
 ${raw(read('src/app/home/home.page.ts').split('\n').filter((l, i, a) => i >= a.findIndex((x) => x.includes('onStatusChange(event'))).slice(0, 5).join('\n'), 'home.page.ts — captura del evento y actualización del estado')}
-<h2>4.2 Antes y después de pulsar una acción</h2>
+<h2>4.3 Antes y después de pulsar una acción</h2>
 ${imgs([
   ['t3-antes', 'Antes: LTK-1042-ES y LTK-3901-ES «En tránsito». Resumen: 4 pendientes.'],
-  ['t3-despues-inspeccionado', 'Tras ✓ en LTK-1042-ES: pasa a «Inspeccionado» (punto verde), botón ✓ deshabilitado, 3 pendientes.'],
-  ['t3-despues-rechazado', 'Tras ✗ en LTK-3901-ES: «Rechazado» (punto rojo), botón ✗ deshabilitado, 2 pendientes.'],
+  ['t3-despues-inspeccionado', 'Tras ✓ en LTK-1042-ES: «Inspeccionado», punto verde, ✓ junto al código, botón ✓ deshabilitado, 3 pendientes.'],
+  ['t3-despues-rechazado', 'Tras ✗ en LTK-3901-ES: «Rechazado», punto rojo, código tachado, botón ✗ deshabilitado, 2 pendientes.'],
 ])}
-<p>El cambio es inmediato y sin recargar: el texto y el punto de estado, el estado de los botones y el resumen de pendientes
+<p>El cambio es inmediato y sin recargar: el texto, el punto de estado, el ✓ o el tachado del código, el estado de los botones y el resumen de pendientes
 se actualizan reactivamente a partir de una única fuente de verdad. Este comportamiento está cubierto por tests unitarios:</p>
 ${code('src/app/components/package-card/package-card.component.spec.ts', 'package-card.component.spec.ts (extracto)', [27, 54])}
-${img('term-test', 'Terminal: tests unitarios con Vitest — 4 ficheros, 7 tests superados.', 85)}
+${img('term-test', 'Terminal: tests unitarios con Vitest — 4 ficheros, 8 tests superados.', 85)}
 
 <!-- ============================ 5 ============================ -->
 <h1>5. Tarea 4 — Auditoría y adaptación de accesibilidad (WCAG 2.1 AA)</h1>
